@@ -12,6 +12,8 @@
 #include "logic/gameData.h"
 #include "input/msgData.h"
 
+#include "logic/stateMachine/gameState/puGameStateLogic/phase.h"//?
+
 namespace HitTest {
     // 底：点 + 中心 + 尺寸
     bool contains(const Vec2& p, const Vec2& center, float w, float h)
@@ -37,15 +39,7 @@ namespace HitTest {
 
 } // namespace HitTest
 
-void Battle::onEnter(StateContext& stateCtx)
-{
-}
-
-void Battle::onExit(StateContext& stateCtx)
-{
-}
-
-void Battle::tick(StateContext &stateCtx, BattleContext &battleCtx)
+void Battle::active(StateContext &stateCtx, BattleContext &battleCtx)
 {
     //按钮判断
     for (const auto& btn : stateCtx.buttonList) {          // ← 用新路径
@@ -54,10 +48,14 @@ void Battle::tick(StateContext &stateCtx, BattleContext &battleCtx)
         case ButtonKind::puGameTestButton:
         {
             int temp = battleCtx.gameData.getCnt();
-            double dt_ = stateCtx.dt;
-            std::cout << "test , cnt = " << temp <<  ", now = " << dt_ << std::endl;
+            float dt_ = stateCtx.dt;
+            std::cout << "test , cnt = " << temp <<  ", dt = " << dt_ << std::endl;
             temp++;
             battleCtx.gameData.setCnt(temp);
+
+            std::cout << "last phase = " << (int)(battleCtx.gameData.getPhase());
+            //battleCtx.gameData.updatePhase();
+            std::cout << ", now phase = " << (int)(battleCtx.gameData.getPhase()) << std::endl;
 
             break;
         }
@@ -158,15 +156,62 @@ void Battle::tick(StateContext &stateCtx, BattleContext &battleCtx)
             }
         }
     }
+}
 
-    //检查注册和删除
-    if (stateCtx.msgData.Alt == KeySta::Falling)
-    {
-        //int i = gameData_.getID();
-        //gameData_.setID((3 - i) % 3);
-        battleCtx.entityPool.deleteEntitys(battleCtx.gameData.getID());
-        battleCtx.entityPool.registerEntitys(EntityKind::testEntity);
+void Battle::onEnter(StateContext &stateCtx, BattleContext &battleCtx)
+{
+    battleCtx.gameData.setPhase(Phase::Setup);
+    const Vec2 poss[4] = {{100.f, 100.f}, {250.f, 100.f}, {400.f, 100.f}, {550.f, 100.f} };
+    for(int i=0; i<4; i++){
+        battleCtx.entityPool.registerEntitys(EntityKind::testEntity, poss[i]);//初始四张
     }
+    battleCtx.gameData.updatePhase();//直接进入start,防止多发牌
+}
+
+void Battle::onExit(StateContext& stateCtx, BattleContext &battleCtx)
+{
+}
+
+void Battle::tick(StateContext &stateCtx, BattleContext &battleCtx)
+{
+    //模拟流转
+    const Phase phase = battleCtx.gameData.getPhase();//临时搭建而不是队列
+    switch (phase) {
+    case Phase::Setup:
+        battleCtx.entityPool.registerEntitys(EntityKind::testEntity);
+        battleCtx.gameData.updatePhase();//应该压入队列，而不是直接切换
+        break;
+    case Phase::Start:
+        std::cout << "start" << std::endl;
+        battleCtx.gameData.updatePhase();
+        break;
+    case Phase::Active:
+        {
+            active(stateCtx, battleCtx);
+            if(stateCtx.msgData.Alt == KeySta::Falling) battleCtx.gameData.updatePhase();
+        }
+        break;
+    case Phase::End:
+        std::cout << "end" << std::endl;
+        battleCtx.gameData.updatePhase();
+        break;
+    case Phase::Settle:
+        {
+            std::cout << "settle" << "\n" << std::endl;
+            battleCtx.entityPool.deleteEntitys(battleCtx.gameData.getID());
+            //清理引用
+            if(battleCtx.gameData.getDownLID() == battleCtx.gameData.getID())battleCtx.gameData.setDownLID(0);
+            battleCtx.gameData.setCentre(Epos);
+            battleCtx.gameData.setID(0);
+            //清理墓碑？
+            battleCtx.gameData.updatePhase();
+        }
+        break;
+    default:break;
+    }
+
+
+    
 }
 
 void Battle::submitRender(RenderDataPu &out)

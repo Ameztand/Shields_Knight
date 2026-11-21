@@ -4,6 +4,8 @@
 #include "include/common.h"
 #include "input/msgData.h"//为了KeySta
 
+#include "logic/stateMachine/gameState/puGameStateLogic/phase.h"
+
 //虚拟按钮双缓存
 struct DoubleBool {
 
@@ -37,7 +39,7 @@ private:
 	Position centre = Epos;//拖动开始的锚点
 	uint32_t selectedDownLID_ = 0;//拖动开始的选中
 
-	//uint32_t selectedHoverID_ = 0;//悬停对象
+	Phase phase_ = Phase::Setup;
 public:
 
 	//临时存放
@@ -58,8 +60,9 @@ public:
 	void setDownLID(uint32_t id) { selectedDownLID_ = id; }
 	uint32_t getDownLID() { return selectedDownLID_; }
 
-	//void setHoverID(uint32_t id) { selectedHoverID_ = id; }
-	//int getHoverID() { return selectedHoverID_; }
+	void setPhase(Phase phase) { phase_ = phase; }
+	Phase getPhase() { return phase_; }
+	void updatePhase() { phase_ = nextPhase(phase_); }
 
 	void initGameData() {}
 };

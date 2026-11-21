@@ -67,7 +67,6 @@ src/
 │  ├─ config/               编译期配置数据
 │  │  ├─ assetTable.h       AssetSpec + kAssetTable + 两张背景（path=nullptr → 纯色）
 │  │  ├─ colorTable.h       ColorKey → 0xRRGGBB（render 层再转 sf::Color）
-│  │  ├─ designView.h       世界分辨率 1920×1080
 │  │  ├─ buttonTable.h      ButtonConfig + kButtonTable（状态 → 按钮表）
 │  │  ├─ buttonTableRect.h  各按钮的区域
 │  │  └─ designView.h       世界分辨率 1920×1080

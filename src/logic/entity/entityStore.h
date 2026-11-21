@@ -27,7 +27,7 @@ private:
     int findIndex(const uint32_t id) const;
 
 public:
-    void registerEntitys(const EntityKind kind);
+    void registerEntitys(const EntityKind kind, const Vec2 pos = {100.f, 100.f});
     void deleteEntitys(const uint32_t id);
 
     const std::vector<Entity>& commitEntitys() const;

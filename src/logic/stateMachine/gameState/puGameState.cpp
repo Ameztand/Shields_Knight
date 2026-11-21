@@ -41,8 +41,9 @@ void PuGame::onEnter(StateContext& ctx)
 {
     gameData.initGameData();//或许需要世界信息？
     entityPool.initEntityStore();
-    entityPool.registerEntitys(EntityKind::testEntity);
-    battle.onEnter(ctx);
+    //entityPool.registerEntitys(EntityKind::testEntity);
+    BattleContext battleCtx{ gameData, entityPool };
+    battle.onEnter(ctx, battleCtx);
 }
 
 void PuGame::onExit(StateContext& ctx)

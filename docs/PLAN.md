@@ -28,6 +28,13 @@
 | 已到 | 支 | 清理死代码（见下「清理候选」） | — |
 | 已到 | 支 | `HandleInput` / `HandleInput2` 去重（4 个函数里 `HandleInput::EscPuase`、`HandleInput2::EscPop` 已无调用者） | — |
 | 已到 | 支 | [清理] `platform/camera.*` 里是 `class Window`；`include/utils/` 只有一个头 | 各 1 处 include，随时可做 |
+| 已到 | 支 | `Intend` 改有序队列：`enum class StateMsg` + `std::vector`，`changeSta` 的六个 `else if` 改单次排干 | 一帧内 `Pop` + `Replace` 能同时生效；`Logic::replaceSta` 里那行 `if (Pause) popSta` 可删 |
+| 已到 | 支 | 排干结果分 `Applied` / `Rejected` / `Merged` 三类计数，帧末断言队列为空 | 故意 push 一条不适用消息，console 每帧报 `Rejected`；不报即计数没接上 |
+| 已到 | 支 | `IGameState` 四回调改吃窄上下文（去 `Intend&` / `dt` / `MsgData&`），兑现 V0.1.0.7 那句"由类型强制" | `onExit` 里写 `ctx.intend` 必须编译不过 |
+| 已到 | 支 | 单帧排干上限 16 条 + 溢出打印（手写 `if` + `cout`，不用 `assert`） | 构造自增循环，本帧停在第 16 条并打印剩余条数 |
+| 已到 | 支 | `clearIntend` 语义反转：由"每帧清空"改为"每帧断言为空 + 告警" | 临时删掉 `changeSta` 一个分支，console 立刻报 leftover |
+| 已到 | 支 | 定死"提交快照 vs 换栈"的顺序并写进 `CONVENTION.md` | 一帧内 `Pop` + `Replace` 后，渲染不再出现上一状态的按钮 |
+| 未触发 | 支 | `Battle` 内部事件队列（允许跨帧、允许积压） | `Phase` 阶段机落地，且某条规则确实需要跨帧记住（如动画结束再结算）时 |
 | 未触发 | 支 | `Button` 的长悬停没有任何视觉反馈（`isLongHover` 算出来了但没人用） | 按钮要有第二态贴图 / 描边时 |
 | 未触发 | 支 | 确定性回放：`MsgData` 序列 + 固定 dt 喂 `Logic::tick`，期望值写成断言 | 出现「时有时无 / 只在特定顺序下复现」的 bug |
 | 未触发 | 支 | [清理] `contract/renderDataPu.h` 名字带 Pu，内容是通用的 `RenderDataEntity` | 出现第二个带实体的状态时 |

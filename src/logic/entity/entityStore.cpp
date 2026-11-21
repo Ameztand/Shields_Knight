@@ -8,26 +8,22 @@ int EntityStore::findIndex(const uint32_t id) const
 	return -1;
 }
 
-void EntityStore::registerEntitys(const EntityKind kind)
+void EntityStore::registerEntitys(const EntityKind kind, const Vec2 pos)
 {
 	//entitys_.clear();
 
 	//临时构造
-	static constexpr Vec2 kSpawns[] = { {960.f, 540.f}, {100.f, 100.f} };
-	for (const Vec2 p : kSpawns) {
-		Entity e;
-		e.handle.id = ++id;          // ← 用你自己的计数器，别再写死
-		e.kind = kind;
-		e.pos = p;
-		e.vel = { 0.f, 0.f };
-		e.w = 100.f; e.h = 100.f; e.speed = 300.f;
+	Entity e;
+	e.handle.id = ++id;          // ← 用你自己的计数器，别再写死
+	e.kind = kind;
+	e.pos = pos;//考虑检查生成时是否重叠？或者临时代码不用管，后续直接进手牌
+	e.vel = { 0.f, 0.f };
+	e.w = 100.f; e.h = 100.f; e.speed = 300.f;
 
-		int i = entitys_.size();
-		if (freeList_.empty()) entitys_.push_back(e);
-		else { i = freeList_.front(); freeList_.pop(); entitys_[i] = e; }
-		setoff[e.handle.id] = i;
-	}
-	//再调用一次，理应id不是1/2
+	int i = entitys_.size();
+	if (freeList_.empty()) entitys_.push_back(e);
+	else { i = freeList_.front(); freeList_.pop(); entitys_[i] = e; }
+	setoff[e.handle.id] = i;
 
 	//entitys_.push_back(e);//临时构造
 	//返回 handle.id ？

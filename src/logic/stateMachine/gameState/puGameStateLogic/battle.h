@@ -12,9 +12,10 @@ struct RenderDataPu;
 
 class Battle {
 private:
+    void active(StateContext& stateCtx, BattleContext& battleCtx);
 public:
-    void onEnter(StateContext& stateCtx);
-    void onExit(StateContext& stateCtx);
+    void onEnter(StateContext& stateCtx, BattleContext& battleCtx);
+    void onExit(StateContext& stateCtx, BattleContext& battleCtx);
     void tick(StateContext& stateCtx, BattleContext& battleCtx);
     void submitRender(RenderDataPu& out);
 };
