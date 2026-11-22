@@ -25,6 +25,8 @@ public:
 
     IGameState* getState();//获取当前状态机
 
+    IGameState* getStateAt(size_t index);
+
     const std::vector<GameStateKind> getStaStack() const;
 
     bool empty() const;

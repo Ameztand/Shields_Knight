@@ -37,7 +37,7 @@ public:
 
 	void tick(const MsgData& out, const float dt);
 
-	void updateRenderData();
+	void updateRenderData(const float dt);
 	RenderData commitRenderData();//不要加const，为什么？
 
 	bool Exit();

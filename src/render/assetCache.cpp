@@ -17,17 +17,14 @@ void AssetCache::loadInto(Slot& slot, const AssetSpec& spec)
 
 void AssetCache::loadAll()
 {
-    for (size_t i = 0; i < kButtonKindCount; ++i)
+    for (size_t i = 0; i < kButtonHandleCount; ++i)
     {
-        loadInto(buttons_[i], assetOf(static_cast<ButtonKind>(i)));
+        loadInto(buttons_[i], assetOf(static_cast<ButtonHandle>(i)));
     }
-    //后续统一进配置表
-    loadInto(bgLobby_, kBackgroundLobby);
-    loadInto(bgNull_,  kBackgroundNull);
 }
 
-const sf::Texture* AssetCache::textureOf(ButtonKind kind) const
+const sf::Texture* AssetCache::textureOf(ButtonHandle handle) const
 {
-    return buttons_[static_cast<size_t>(kind)].tex.get();
+    return buttons_[static_cast<size_t>(handle)].tex.get();
 }
 

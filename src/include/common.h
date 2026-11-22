@@ -31,9 +31,9 @@ inline constexpr Position Epos{-1, -1};
 //传参(左上角坐标，宽，高)
 struct Rect {
     //再也不敢const了哭哭哭
-    Position pos = Epos;//左上角坐标
-    int width = 0;
-    int height = 0;                      
+    Position pos;//左上角坐标
+    int width;
+    int height;                      
 
     // 唯一构造入口，必须传参(左上角坐标，宽，高)
     constexpr Rect(Position pos_, int width_, int height_)
@@ -66,6 +66,3 @@ struct Rect {
 
 //单位区域(-1,-1)
 inline constexpr Rect Erect{Epos, 0, 0};
-
-//背景区域
-inline constexpr Rect BackgroundRect{ {0,0}, 1920, 1080 };//要不要引入config_design_view??

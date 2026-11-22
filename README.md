@@ -13,6 +13,8 @@
 能开窗、能画背景和按钮、能按 Esc 走栈、按钮能点。
 窗口可自由缩放，画面等比不变形并自动留黑边。
 
+背景、按钮、实体统一走一条 item 列表：渲染层只认 `RenderDataItem`，不认识 `Button` / `Entity`。
+
 `battle` 入场发 4 张卡牌，可拖动；悬停放大 1.1 倍、长时间悬停再叠一层 1.5 倍高亮。
 
 按下 `Alt` 推进战斗阶段：`Setup → Start → Active → End → Settle`，循环。
@@ -61,12 +63,14 @@ src/
 ├─ main.cpp                 主循环：poll → Exit 判定 → tick → 提交快照 → render
 ├─ include/                 零依赖区：只依赖标准库与 SFML::System
 │  ├─ common.h              Vec2 / Position / Rect / Epos / Erect
-│  ├─ buttonKind.h          按钮闭集 ID（配置表的键）
+│  ├─ box.h                 Box（中心 + float 宽高）+ 边界派生 left/top/right/bottom / leftFor/topFor / fitSize
+│  ├─ buttonKind.h          按钮种类（表现词表：Null / Background / NormalUIButton / Role / Skill / BUFF）
+│  ├─ buttonHandle.h        按钮身份（ButtonHandle：每个具体按钮一个值，资源表与 switch 的键）
 │  ├─ gameStateKind.h       状态闭集 ID + kStateCount
 │  ├─ config/               编译期配置数据
-│  │  ├─ assetTable.h       AssetSpec + kAssetTable + 两张背景（path=nullptr → 纯色）
+│  │  ├─ assetTable.h       AssetSpec + kAssetTable（按 ButtonHandle 索引；path=nullptr → 纯色）
 │  │  ├─ colorTable.h       ColorKey → 0xRRGGBB（render 层再转 sf::Color）
-│  │  ├─ buttonTable.h      ButtonConfig + kButtonTable（状态 → 按钮表）
+│  │  ├─ buttonTable.h      ButtonConfig{Rect, ButtonKind, ButtonHandle} + kButtonTable（状态 → 按钮表）
 │  │  ├─ buttonTableRect.h  各按钮的区域
 │  │  └─ designView.h       世界分辨率 1920×1080
 │  ├─ view/                 像素 ↔ 设计坐标
@@ -79,27 +83,28 @@ src/
 │  └─ input.h|cpp           Input：五态判定 + 鼠标坐标映射
 ├─ platform/                窗口层
 │  └─ camera.h|cpp          class Window（文件名待改 window.*；Win32 侧禁输入法）
-├─ render/                  渲染层：只读 RenderData
-│  ├─ render.h|cpp          View/letterbox、背景、按钮、实体框
-│  └─ assetCache.h|cpp      纹理只加载一次，缺图按 kind 回退纯色
+├─ render/                  渲染层：只读 RenderData，不认识 Button / Entity
+│  ├─ render.h|cpp          View/letterbox + renderItem（按 item 顺序拆包绘制）
+│  └─ assetCache.h|cpp      纹理只加载一次，缺图按 handle 回退纯色
 └─ logic/                   逻辑层
-   ├─ logic.h|cpp           调度：输入 → 按钮 → 状态机 → 意图结算 → 提交快照
+   ├─ logic.h|cpp           调度：输入 → 按钮 → 状态机 → 意图结算 → 按层提交快照
    ├─ intendEvent.h         Intend（意图闭集）+ clearIntend
-   ├─ gameData.h            PuGameData：单个游戏模式的游戏数据
-   ├─ button/               Button（运行期态）+ ButtonStore（表驱动派生）
-   ├─ entity/               Entity（POD + CollisionBox）+ EntityStore（dense 池，handle→下标，由状态持有）
+   ├─ button/               按钮：配置 + 运行期态 + 表驱动派生（状态不提交按钮）
+   │  ├─ button.h           Button = ButtonConfig{Rect, ButtonKind, ButtonHandle} + 点击/悬停态 + 悬停计时
+   │  └─ buttonStore.h|cpp  ButtonStore：std::array<vector<Button>, kStateCount>；投影由 Logic 按层取
+   ├─ entity/               Entity（POD，持 Box）+ EntityStore（dense 池，handle→下标，由状态持有）
    │  ├─ entityKind.h       EntityKind：Null / Card / Player（闭集词表）
    │  └─ entity.h|store     Entity（POD）+ EntityStore（一等公民：getAllEntitys / getEntityRef）
-   ├─ stateMachine/         GameStateMachine（push/pop/replace）+ IGameState
+   ├─ stateMachine/         GameStateMachine（push/pop/replace/getStateAt）+ IGameState
    │  └─ gameState/         Lobby / Select / Pause / PuGame
    │     └─ puGameStateLogic/
    │        ├─ phase.h      Phase 枚举 + nextPhase（一局内的时间结构）
    │        └─ battle.h|cpp 战斗规则：Phase 阶段机 + 输入解释（选中 / 拖动 / 悬停）
    └─ contract/             快照与帧上下文——render 唯一可见的 logic 目录
-      ├─ renderData.h       RenderData（一帧渲染快照）
-      ├─ renderDataPu.h     RenderDataPu（实体快照）
+      ├─ renderData.h       RenderData（state_ 栈序 + item_ 每层一桶）
+      ├─ renderDataItem.h   RenderDataItem（一条投影：Box 或 Rect + kind + 标志位）
       ├─ stateContext.h     StateContext（帧中段：意图 / dt / 输入 / 按钮）
-      └─ battleContext.h    BattleContext（世界视图： EntityStore）
+      └─ battleContext.h    BattleContext（世界视图：EntityStore）
 ```
 
 ---
@@ -131,4 +136,4 @@ src/
 | `docs/PLAN.md` | 待办（只放还没做的事） |
 | `docs/VERSION.md` | 版本时间线（版本 / 日期 / commit / tag） |
 | `docs/DEVLOG.md` | 为什么这么改、否决方案、踩坑 |
-| `docs/CONVENTION.md` | 版本号、五份文档分工、提交格式、自测 |
+| `docs/CONVENTION.md` | 版本号、存档/发版两条通道、文档分工、提交格式、自测、目录约定 |

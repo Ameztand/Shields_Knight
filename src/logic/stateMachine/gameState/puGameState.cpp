@@ -6,7 +6,7 @@
 #include "logic/intendEvent.h"
 #include "input/msgData.h"
 #include "logic/contract/stateContext.h"
-#include "logic/contract/renderDataPu.h"
+#include "logic/contract/renderDataItem.h"
 
 
 namespace HandleInput2 {
@@ -64,13 +64,20 @@ void PuGame::tick(StateContext& ctx)
     battle.tick(ctx, battleCtx);
 }
 
-void PuGame::submitRender(RenderDataPu& out)
+void PuGame::submitRender(StateContext& ctx, std::vector<RenderDataItem>& out)
 {
-    //还没跳过墓碑
-    out.entitys_ = entityPool.getAllEntitys();
-    out.selectedID_ = battle.getHeldID();
-    //out.selectedHoverID_ = gameData_.getHoverID();
-    //if (gameData_.getHoverID() != 0) out.loogTimeHover_ = entityStore_.getEntity(gameData_.getHoverID()).isLongHover;
+    ////先入背景
+    //RenderDataItem background{(int)(ctx.buttonList[0].status.handle), ctx.buttonList[0].status.area};
+    //out.push_back(background);
+
+    BattleContext battleCtx{ entityPool };
+    battle.submitRender(ctx, battleCtx, out);
+
+    //for(int i = 1; i < ctx.buttonList.size(); i++)//i=1跳过背景
+    //{
+    //    RenderDataItem item{(int)(ctx.buttonList[i].status.handle), ctx.buttonList[i].status.area};
+    //    out.push_back(item);
+    //}
 }
 
 GameStateKind PuGame::getID() const

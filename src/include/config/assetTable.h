@@ -4,7 +4,7 @@
 #include <cstddef>//为了size_t
 #include <array>//为了kAssetTable数组
 
-#include "include/buttonKind.h"
+#include "include/buttonHandle.h"
 #include "include/view/fit.h"    // FitPolicy考虑分离？
 #include "include/config/colorTable.h"
 
@@ -16,19 +16,26 @@ struct AssetSpec {
     float       extraScale = 1.f;   // 视觉放大：只影响绘制，不影响命中
 };
 
-inline constexpr std::array<AssetSpec, kButtonKindCount> kAssetTable {{
-    // Null, NormalUIButton, Role, Skill, BUFF → 全部留空走默认
-    {}, {}, {}, {}, {},
-    // lobbystartButton
-    { "./pic/LobbyStartButton.png", FitPolicy::Contain, colorOf(ColorKey::Green), 1.3f },//1.3仅图像放大
-    // 其余未配置 → 默认空（path=nullptr，画纯色）
-    {}, {}, {}, {}, {}, {}, {},
+inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetTable {{
+    {}, //Null
+    { "./pic/background_null.png", FitPolicy::Contain, colorOf(ColorKey::White) }, //NullBackground
+
+    { "./pic/background.png",      FitPolicy::Contain, colorOf(ColorKey::White) }, //LobbyBackground 
+    { "./pic/LobbyStartButton.png", FitPolicy::Contain, colorOf(ColorKey::Green), 1.3f },//LobbyStart//1.3仅图像放大
+
+    {}, {}, {}, // SelectLeft, SelectMiddle, SelectRight,
+    {}, {}, {}, // PauseResume, PauseRestart, PauseBackLobby,
+    {} // PuGameTest,
+
+    // Null,
+    // NullBackground,
+    // LobbyBackground, LobbyStart, 
+    // SelectLeft, SelectMiddle, SelectRight,
+    // PauseResume, PauseRestart, PauseBackLobby,
+    // PuGameTest,
+    // COUNT
 }};
 
-inline const AssetSpec& assetOf(ButtonKind kind) {
-    return kAssetTable[static_cast<size_t>(kind)];
+inline const AssetSpec& assetOf(ButtonHandle handle) {
+    return kAssetTable[static_cast<size_t>(handle)];
 }
-
-// 背景不属于按钮，单独两条（后续背景也要统一进配置表）
-inline constexpr AssetSpec kBackgroundLobby{ "./pic/background.png",      FitPolicy::Contain, colorOf(ColorKey::White) };
-inline constexpr AssetSpec kBackgroundNull { "./pic/background_null.png", FitPolicy::Contain, colorOf(ColorKey::White) };

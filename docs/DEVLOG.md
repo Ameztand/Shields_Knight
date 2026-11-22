@@ -180,6 +180,26 @@ CMake Error: Not a file: .../build/mingw/CMakeFiles/VerifyGlobs.cmake
 
 > 倒序，最新在上。只记"为什么"；"改了什么"见 `VERSION.md` 与 git。
 
+### V0.1.7 — 渲染快照逐层投影：`RenderDataItem` 统一载荷，`ButtonKind` / `ButtonHandle` 分轴
+
+**现象**：`RenderData` 里装的是 `Button` 与 `Entity` 的**本体**，`render.cpp` 直接调 `leftFor(1.1f)`、读 `isHovered`、拿 `handle_ == selectedID_` 判选中，还要 `#include "logic/button/button.h"`。快照认识两个 domain 类型，渲染层已经在替逻辑回答"放大几倍"。
+
+**判断**：快照装描述，不装对象（方法论 6）。判据是"快照的头文件认识几个 domain 类型"，这次从 2 降到 0：`RenderDataItem` 只带 `Box` + `int enumKind_` + 标志位，`ItemType` 区分 Button / Entity。
+
+**否决**：给按钮加 `uint32_t handle` 当身份，照抄实体的 `handle_`。实体需要运行期句柄是因为**有外键**——`cards_` / `heldID_` 跨帧引用某一张具体的牌；按钮是配置表里的常量，点下去当场在同一个 switch 里处理完，没有外键。改成 `ButtonHandle` 枚举：**身份是代码里的一个分支就存 enum，是数据才存 id**。附带收益是 switch 保住了编译期检查，而 `uint32_t` 会让拼错的数字静默通过。
+
+**否决**：资源表继续按 `ButtonKind` 索引。五个 UI 按钮共用 `NormalUIButton` 一格，就全画成同一张图；两张背景（`background.png` / `background_null.png`）塌成一个 `Background` kind，只能填一个 path。改按 `ButtonHandle` 索引后，"每个身份一张图"成为默认，也不需要再单独开一个 `BackgroundKind`。
+
+**落地**：按钮的投影从状态的 `submitRender` 上移到 `Logic::updateRenderData`。理由是 `ctx.buttonList` 是**栈顶状态**的按钮，不是"这一层"的按钮——放在状态里，Pause 压栈后 PuGame 层会拿 Pause 的按钮再画一遍；而 Lobby / Select / Pause 的 `submitRender` 全空就是没按钮。按钮是 `ButtonStore` 的派生数据，`Logic` 持有全量，按层取即可。
+
+**踩坑**：背景改成 item 之后，`PuGame::submitRender` 先 push 实体、再 push 按钮（含全屏背景），背景画在红方块之上——红方块"画了但看不见"。`std::cout` 能证明画了，证明不了看得见。**层序不能靠 push 顺序**：它取决于配置表里两行的排列，对调一下画面就变。
+
+**踩坑**：`for (const auto& sta : getStaStack()) getState()->submitRender(...)` 里 `getState()` 永远取栈顶。两层栈时两次都提交 Pause，下层世界从未进过快照：暂停时黑屏，把 Pause 背景注释掉就全黑。单层栈时恰好正确，所以只在暂停时显形。补 `GameStateMachine::getStateAt(index)` 才修掉。
+
+**踩坑**：`Rect` 同时声明了 `constexpr Rect(Position,int,int)` 和 `explicit Rect(Position,int,int)`。C++ 不按 `constexpr` / `explicit` 区分类重载，签名相同就是重定义；而 `common.h` 被 `box.h` / `entity.h` / `button.h` / `msgData.h` 一路 include，36 个 TU 一起挂。**动 `include/` 之后先全量 syntax check，再动 `.cpp`。**
+
+**边界**：背景仍是每个状态各 push 一条全屏 item，Pause 层会盖住下层实体；`RenderDataItem` 是字段并集（`box_` / `rect_` 二选一、六个 bool 分属两类、`hp_` / `shield_` 仅玩家）。两条都进了 `PLAN.md`。
+
 ### V0.1.6 — 数据归属收口：`PuGameData` 退场，实体池改 dense
 
 > `V0.1.5` 只落了阶段机（`Phase` + 单点 switch），没动数据归属，手记并入本条。

@@ -41,6 +41,11 @@ IGameState* GameStateMachine::getState() {
     return stack.empty() ? nullptr : stack.back().get();
 }
 
+IGameState* GameStateMachine::getStateAt(size_t index)
+{
+    return index < stack.size() ? stack[index].get() : nullptr;
+}
+
 const std::vector<GameStateKind> GameStateMachine::getStaStack() const
 {
     std::vector<GameStateKind> stackID;

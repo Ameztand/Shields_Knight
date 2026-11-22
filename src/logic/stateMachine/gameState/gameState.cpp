@@ -1,6 +1,5 @@
 #include "gameState.h"
 
-#include "include/buttonKind.h"
 #include "input/msgData.h"
 #include "logic/button/button.h"
 #include "logic/intendEvent.h"
@@ -52,8 +51,8 @@ void Lobby::tick(StateContext& ctx)
     for (const auto& btn : ctx.buttonList ) {
         if (!btn.isClicked) continue;
 
-        switch (btn.status.kind) {
-            case ButtonKind::lobbystartButton:
+        switch (btn.status.handle) {
+            case ButtonHandle::LobbyStart:
                 //选择难度
                 ctx.intend.replaceSelect = true;
                 break;
@@ -62,8 +61,13 @@ void Lobby::tick(StateContext& ctx)
     }
 }
 
-void Lobby::submitRender(RenderDataPu& out)
+void Lobby::submitRender(StateContext& ctx, std::vector<RenderDataItem>& out)
 {
+    for(const auto& btn : ctx.buttonList)
+    {
+        RenderDataItem item{(int)(btn.status.handle), btn.status.area};
+        out.push_back(item);
+    }
 }
 
 GameStateKind Lobby::getID() const
@@ -101,8 +105,8 @@ void Select::tick(StateContext& ctx)
     for (const auto& btn : ctx.buttonList) {
         if (!btn.isClicked) continue;
 
-        switch (btn.status.kind) {
-            case ButtonKind::selectRightButton:
+        switch (btn.status.handle) {
+            case ButtonHandle::SelectRight:
                 //进入PU
                 ctx.intend.replacePuGame = true;
                 break;
@@ -111,8 +115,13 @@ void Select::tick(StateContext& ctx)
     }
 }
 
-void Select::submitRender(RenderDataPu& out)
+void Select::submitRender(StateContext& ctx, std::vector<RenderDataItem>& out)
 {
+    for(const auto& btn : ctx.buttonList)
+    {
+        RenderDataItem item{(int)(btn.status.handle), btn.status.area};
+        out.push_back(item);
+    }
 }
 
 GameStateKind Select::getID() const
@@ -149,18 +158,18 @@ void Pause::tick(StateContext& ctx)
     for (const auto& btn : ctx.buttonList) {
         if (!btn.isClicked) continue;
 
-        switch (btn.status.kind) {
-            case ButtonKind::pauseLeftButton:
+        switch (btn.status.handle) {
+            case ButtonHandle::PauseResume:
                 //继续游戏
                 ctx.intend.popSta = true;
                 break;
 
-            case ButtonKind::pauseMiddleButton:
+            case ButtonHandle::PauseRestart:
                 //重新开始
                 ctx.intend.restartPuGame = true;
                 break;
 
-            case ButtonKind::pauseRightButton:
+            case ButtonHandle::PauseBackLobby:
                 //返回大厅
                 ctx.intend.backLobby = true;
                 break;  
@@ -169,8 +178,13 @@ void Pause::tick(StateContext& ctx)
     }
 }
 
-void Pause::submitRender(RenderDataPu& out)
+void Pause::submitRender(StateContext& ctx, std::vector<RenderDataItem>& out)
 {
+    for(const auto& btn : ctx.buttonList)
+    {
+        RenderDataItem item{(int)(btn.status.handle), btn.status.area};
+        out.push_back(item);
+    }
 }
 
 GameStateKind Pause::getID() const

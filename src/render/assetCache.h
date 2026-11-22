@@ -5,7 +5,7 @@
 
 #include <SFML/Graphics/Texture.hpp>
 
-#include "include/buttonKind.h"
+#include "include/buttonHandle.h"
 #include "include/config/assetTable.h"
 
 class AssetCache {
@@ -16,14 +16,10 @@ private:
     };
     static void loadInto(Slot& slot, const AssetSpec& spec);
 
-    std::array<Slot, kButtonKindCount> buttons_{};
+    std::array<Slot, kButtonHandleCount> buttons_{};
     Slot bgLobby_{}, bgNull_{};
 public:
     void loadAll();// 只在 Renderer::onEnter 调一次
 
-    const sf::Texture* textureOf(ButtonKind kind) const;//临时支持按钮纹理
-    const sf::Texture* textureBgLobby() const { return bgLobby_.tex.get(); }
-    const sf::Texture* textureBgNull()  const { return bgNull_.tex.get(); }
-
-
+    const sf::Texture* textureOf(ButtonHandle handle) const;//临时支持按钮纹理
 };

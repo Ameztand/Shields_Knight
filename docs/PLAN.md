@@ -15,11 +15,16 @@
 | 未触发 | 主 | 碰撞箱梯形变形：选中态收窄上沿，命中与绘制共用同一份 `corners()` | 卡牌要画成透视 |
 | 未触发 | 主 | 收窄渲染契约：`Config` 运行时结构 + 适配器 + `drawLayer` + 纹理缓存 + 实体帧表 | 要给实体贴图，或要播动画 |
 | 未触发 | 主 | 让数据离开代码：JSON 读取 + 校验 + 失败回退 + 手动重载 | 有 3~4 样东西的位置要反复调 |
+| 未触发 | 主 | 第二个游戏模式的世界数据落点（模式间怎么分家；不预设结构） | 第二个游戏模式出现 |
+| 已到 | 支 | 背景是「帧的底」不是「层的底」：每状态各 push 一条全屏背景，Pause 层会盖住下层实体 | 出现第二个覆盖层，或要做背景过场 |
+| 已到 | 支 | 绘制顺序靠 `push_back` 顺序隐式决定，`Logic::updateRenderData` 注释里的「排序」没实现 | 层序要调，或加入第四种 item |
+| 已到 | 支 | `RenderDataItem` 是字段并集：`box_`/`rect_` 二选一、六个 bool 分属两类、`hp_`/`shield_` 仅玩家 | 出现第三种 item 类型 |
+| 已到 | 支 | `RenderDataItem::asset_` 无人写无人读，且是 `char*`（丢了 const） | 接实体贴图时 |
+| 已到 | 支 | 暗面 `rgba` 硬编码在 `Pause::submitRender` | 要第二种遮罩色 |
+| 已到 | 支 | `commitRenderData()` 按值返回 + `render()` 内又拷一份：每帧两次全量拷贝 | 快照条目上百，或要做性能测量 |
 | 已到 | 支 | [缺陷] `cards_` 与实体池脱钩：`deleteEntitys` 不清手牌名册 | 打出牌后 `cards_` 留死 handle；按手牌遍历即崩 |
 | 已到 | 支 | [缺陷] `Battle::onEnter` 未复位：首行 `*this = Battle{}` | 反复进出 PuGame 会带回上一局的手牌与选中 |
 | 已到 | 支 | `w/h` 收进 `EntitySpec` 配置表（`PLAN:45` 的剩余半） | 卡牌与玩家尺寸/速度要分家 |
-| 已到 | 支 | `Battle::submitRender` 空实现，出口仍由 `PuGame::submitRender` 绕过 | 画面要按对局组织（手牌区 / 玩家区）时 |
-| 已到 | 支 | `battleContext.h:7`「允许修改？还是 const 引用？」定案 | 答案是可变引用：store 的职责就是被改 |
 | 已到 | 支 | dt 单位进名字：`StateContext::dt` → `dtSec`，`Battle` / `EntityStore` 收 dt 的形参统一写 `dtSec` | 刚踩过"秒当毫秒"（见 DEVLOG V0.1.4）；纯改名，一次成型 |
 | 已到 | 支 | 悬停结算重构：先倒序扫出 `hoveredID`，再一次性全量刷新；去掉 `!held(MouseL)` 门禁；处理鼠标出界残留；`updateHover` / `clearHover` 合一；删无调用者的 `clearAllHover` | 现状：按住鼠标、或鼠标移出窗口时悬停状态冻结 |
 | 已到 | 支 | 悬停参数进配置：`Entity::hoverThreshold`（1.0 秒）每张牌存一份、`Button::hoverThreshold`（200 毫秒）另一份；`render.cpp` 的 1.1 / 1.25 / 0.05 / 0.125 是魔数 | 调一次手感要改三处以上 |
@@ -42,11 +47,8 @@
 | 未触发 | 支 | `Battle` 内部事件队列（允许跨帧、允许积压） | `Phase` 阶段机落地，且某条规则确实需要跨帧记住（如动画结束再结算）时 |
 | 未触发 | 支 | `Button` 的长悬停没有任何视觉反馈（`isLongHover` 算出来了但没人用） | 按钮要有第二态贴图 / 描边时 |
 | 未触发 | 支 | 确定性回放：`MsgData` 序列 + 固定 dt 喂 `Logic::tick`，期望值写成断言 | 出现「时有时无 / 只在特定顺序下复现」的 bug |
-| 未触发 | 支 | [清理] `contract/renderDataPu.h` 名字带 Pu，内容是通用的 `RenderDataEntity` | 出现第二个带实体的状态时 |
 | 未触发 | 支 | Select 左/中键接入语义（难度 / 返回） | 语义定下来；Pause 三键已接线，Select 右键已通、左/中未接 |
 | 未触发 | 支 | 能力门控表 + 仲裁管线 | 出现「同一对象在不同系统里被区别对待」 |
-| 未触发 | 支 | 按游戏模式拆 `GameData` + `src/logic/gameData/` | 第二个游戏模式出现 |
-| 未触发 | 支 | `submitRender` 参数由镜像改投影（只带 `pos` / `w` / `h` 一类） | `Entity` 长出 `hp` / `alive` / `animTime`；`render.cpp` 里 `#include "logic/button/button.h"` 那行消失；或需要旋转 / 四角命中时 |
 | 未触发 | 支 | 设计分辨率收敛到单一来源 | 要改设计分辨率之前 |
 | 未触发 | 支 | 窗口缩放后鼠标命中的回归验证 | 有人报命中错位 |
 

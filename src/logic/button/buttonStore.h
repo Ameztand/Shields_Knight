@@ -1,15 +1,9 @@
 #pragma once
 
-
-#include "include/common.h"
-#include "include/buttonKind.h"
 #include "include/gameStateKind.h"
 #include "include/config/buttonTable.h"
-//#include "include/config/buttonTableRect.h"
-
 #include "input/msgData.h"
 #include "logic/button/button.h"
-#include "logic/contract/renderData.h"
 
 
 #include <array>

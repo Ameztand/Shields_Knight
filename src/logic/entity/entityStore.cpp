@@ -2,6 +2,8 @@
 
 #include <iostream>
 
+//#include "include/box.h"
+
 int EntityStore::findIndex(const uint32_t handle) const
 {
 	if (handle <= 0) return -1;
@@ -21,7 +23,7 @@ uint32_t EntityStore::registerEntitys(const EntityKind kind, const Vec2 pos, con
 	//entitys_.clear();
 
 	//临时构造
-	Entity e(++handle_, kind, CollisionBox{pos, w, h});
+	Entity e(++handle_, kind, Box{pos, w, h});
 	//handle_++;
 
 	int i = entitys_.size();

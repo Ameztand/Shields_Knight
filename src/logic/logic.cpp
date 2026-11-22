@@ -6,9 +6,7 @@
 #include "./stateMachine/gameState/puGameState.h"
 
 #include "logic/contract/stateContext.h"
-#include "logic/contract/renderDataPu.h"
 #include "logic/intendEvent.h"
-#include "logic/button/button.h"
 #include "input/msgData.h"
 
 struct StateContext;
@@ -105,7 +103,7 @@ void Logic::tick(const MsgData& out, const float dt)
 		
 		s->tick(ctx);
 		//换栈前提交数据，或者换栈拖到下一帧？
-		updateRenderData();
+		updateRenderData(dt);
 	}
 
 	//换栈
@@ -115,16 +113,46 @@ void Logic::tick(const MsgData& out, const float dt)
 	clearIntend(intend);
 }
 
-void Logic::updateRenderData()
+void Logic::updateRenderData(const float dt)
 {
-	renderData.buttons_ = buttons.commitButtons();
-	renderData.gameSta_ = stateStack.getStaStack();
-	renderData.gameStaDepth_ = stateStack.getStaDepth();
+	renderData.state_.clear();
+    renderData.item_.clear();
 
-	//renderData.debugPanel_ = data.getDebug();
+	StateContext ctx{ intend, dt , cacheMsgData , buttons.commitButtons()[static_cast<size_t>(stateStack.getStaID())]  };  // 有界上下文
 
-	//renderData.entitys_ = entityStore.commitEntitys();
-	stateStack.getState()->submitRender(renderData.entitys_[static_cast<size_t>(stateStack.getStaID())]);//应该遍历全部状态？
+	const auto ids = stateStack.getStaStack();
+	for(size_t i = 0; i < ids.size(); ++i)
+	{
+		renderData.state_.push_back(ids[i]);
+		renderData.item_.emplace_back();      // 先给这一层开一个空桶
+
+		//背景
+		//后续专门出个背景数组，不走logic
+		for (const auto& btn : buttons.commitButtons()[static_cast<size_t>(ids[i])]) {
+			if(btn.status.kind != ButtonKind::Background) break;
+			RenderDataItem item{ (int)btn.status.handle, btn.status.area };
+			item.isHover_ = btn.isHovered;
+			item.isClicked_ = btn.isClicked;
+			item.isLongTimeHover_ = btn.isLongHover;
+			renderData.item_.back().push_back(item);
+		}
+
+		//实体
+		if (IGameState* sta = stateStack.getStateAt(i))
+		{
+			sta->submitRender(ctx, renderData.item_.back());
+		}
+
+		//按钮
+		for (const auto& btn : buttons.commitButtons()[static_cast<size_t>(ids[i])]) {
+			if(btn.status.kind == ButtonKind::Background) continue;
+			RenderDataItem item{ (int)btn.status.handle, btn.status.area };
+			item.isHover_ = btn.isHovered;
+			item.isClicked_ = btn.isClicked;
+			item.isLongTimeHover_ = btn.isLongHover;
+			renderData.item_.back().push_back(item);
+		}
+	}
 }
 
 // 数据流三条规则：

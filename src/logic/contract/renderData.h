@@ -1,20 +1,16 @@
 #pragma once
 
 #include "include/common.h"
-#include "include/buttonKind.h"
 #include "include/gameStateKind.h"
-#include "logic/button/button.h"
-#include "logic/contract/renderDataPu.h"
+#include "logic/contract/renderDataItem.h"
 
 
 #include <vector>
 
+
 struct RenderData{
-    std::array<std::vector<Button>, kStateCount> buttons_;//全部按钮
-    std::vector<GameStateKind> gameSta_;//当前状态
-    int gameStaDepth_ = 0;
+    std::vector<GameStateKind> state_;//当前状态//压缩为cnt？
+    std::vector<std::vector<RenderDataItem>> item_;//全部实体
 
     bool debugPanel_ = false;
-
-    std::array<RenderDataPu, kStateCount> entitys_;//全部实体
 };

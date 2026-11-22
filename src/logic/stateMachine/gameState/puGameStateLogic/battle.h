@@ -5,10 +5,10 @@
 
 #include "include/common.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/phase.h"
+#include "logic/contract/renderDataItem.h"
 
 struct StateContext;
 struct BattleContext;
-struct RenderDataPu;
 
 
 class Battle {
@@ -32,6 +32,7 @@ private:
     void setDraggedCentrePos(Position pos) { draggedCentrePos_ = pos; }
 
     void addCard(uint32_t id) { cards_.push_back(id); }
+    
 
     void handleMsg(StateContext& stateCtx, BattleContext& battleCtx);
 
@@ -47,5 +48,5 @@ public:
     void onEnter(StateContext& stateCtx, BattleContext& battleCtx);
     void onExit(StateContext& stateCtx, BattleContext& battleCtx);
     void tick(StateContext& stateCtx, BattleContext& battleCtx);
-    void submitRender(RenderDataPu& out);
+    void submitRender(StateContext& stateCtx, BattleContext& battleCtx, std::vector<RenderDataItem>& out);
 };

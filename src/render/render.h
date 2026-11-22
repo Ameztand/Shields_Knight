@@ -17,8 +17,7 @@ private:
     //RenderData renderData_;//删掉，传参限制生命周期
 
     void renderSetView(sf::RenderWindow& window, const Screen& screen);
-    void renderBackground(sf::RenderWindow& window, const Screen& screen,const RenderData& renderData);
-    void renderButton(sf::RenderWindow& window, const RenderData& renderData);
+    void renderItem(sf::RenderWindow& window, const RenderData& renderData);
     void drawAsset(sf::RenderTarget&, const AssetSpec&, const sf::Texture*, const Rect&);
 
     void onEnter();

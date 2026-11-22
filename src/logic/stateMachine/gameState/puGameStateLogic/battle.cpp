@@ -4,7 +4,6 @@
 #include <cmath>
 
 #include "logic/contract/stateContext.h"
-#include "logic/contract/renderDataPu.h"
 #include "logic/contract/battleContext.h"
 
 #include "logic/entity/entityStore.h"
@@ -26,8 +25,8 @@ namespace HitTest {
     // 实体：用 Entity 自己的派生边界，别在这里重算一遍
     bool contains(const Entity& e, const Vec2& p)
     {
-        return p.x >= e.left() && p.x < e.right()
-            && p.y >= e.top() && p.y < e.bottom();
+        return p.x >= e.collisionBox_.left() && p.x < e.collisionBox_.right()
+            && p.y >= e.collisionBox_.top() && p.y < e.collisionBox_.bottom();
     }
 
     // 鼠标：设计坐标的 int → float 是精确的（int 转 float 不丢位），所以这里可以放心转
@@ -43,10 +42,21 @@ void Battle::active(StateContext &stateCtx, BattleContext &battleCtx)
     //按钮判断
     for (const auto& btn : stateCtx.buttonList) {          // ← 用新路径
         if (!btn.isClicked) continue;
-        switch (btn.status.kind) {
-        case ButtonKind::puGameTestButton:
+        switch (btn.status.handle) {
+        case ButtonHandle::PuGameTest:
         {
-            std::cout << "dt = " << stateCtx.dt << "\n" << "now phase = " << (int)(getPhase()) << std::endl;
+            //std::cout << "dt = " << stateCtx.dt << "\n" << "now phase = " << (int)(getPhase()) << std::endl;
+            std::cout << "EntityHandles:\n[ " ;
+            int cnt = 0;
+            for(const auto& ety : battleCtx.entityPool.getAllEntitys()){
+                std::cout << ety.handle_ << " ";
+                cnt++;
+                if(cnt >= 10){
+                    cnt = 0;
+                    std::cout <<"]\n[ ";
+                }
+            }
+            std::cout << "]" << std::endl;
 
             break;
         }
@@ -110,6 +120,8 @@ void Battle::handleMsg(StateContext &stateCtx, BattleContext &battleCtx)
 
 void Battle::onEnter(StateContext &stateCtx, BattleContext &battleCtx)
 {
+    *this = Battle{};//?
+
     setPhase(Phase::Setup);
     const Vec2 poss[4] = {{100.f, 100.f}, {250.f, 100.f}, {400.f, 100.f}, {550.f, 100.f} };
     for(int i=0; i<4; i++){
@@ -167,6 +179,21 @@ void Battle::tick(StateContext &stateCtx, BattleContext &battleCtx)
     
 }
 
-void Battle::submitRender(RenderDataPu &out)
+void Battle::submitRender(StateContext& stateCtx, BattleContext& battleCtx,std::vector<RenderDataItem> &out)
 {
+    //out.clear();//作为第一个写者，清空上一帧数据
+    //添加实体
+    for (auto& ety : battleCtx.entityPool.getAllEntitys())
+    {
+        RenderDataItem item{ (int)(ety.kind_), ety.collisionBox_ };
+
+        item.isHeld_ = (ety.handle_ == getHeldID());
+        item.isDragged_ = (ety.handle_ == getDraggedID());
+        item.isHover_ = ety.isHovered;
+        item.isLongTimeHover_ = ety.isLongHover;
+        item.hp_ = ety.hp_;
+        item.shield_ = ety.shield_;
+        //item.asset_;
+        out.push_back(item);
+    }
 }
