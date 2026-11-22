@@ -2,7 +2,7 @@
 
 一个基于 **SFML 3.1 / C++17** 的桌面游戏外壳，用来验证一套最小引擎骨架：
 
-> **输入 → 黑板 → 状态机 → 渲染快照 → 渲染**
+> **输入 → `StateContext` → 状态机 → `RenderData` → 渲染**
 
 目标不是通用引擎，而是一个**能扛住自己项目**的最小引擎子集。
 
@@ -13,11 +13,10 @@
 能开窗、能画背景和按钮、能按 Esc 走栈、按钮能点。
 窗口可自由缩放，画面等比不变形并自动留黑边。
 
-能在 PuGame 里用 WASD 移动一个红色方块（测试实体）。
+`battle` 入场发 4 张卡牌，可拖动；悬停放大 1.1 倍、长时间悬停再叠一层 1.5 倍高亮。
 
-按下 `alt` 可以注册两个测试实体，如果可能会删掉黄色的已选择实体。
-
-实体可以被鼠标拖动，悬停和长时间悬停均有视觉体现
+按下 `Alt` 推进战斗阶段：`Setup → Start → Active → End → Settle`，循环。
+`Setup` 阶段自动发一张牌，`Settle` 阶段结算打出的手牌
 
 ---
 
@@ -88,16 +87,19 @@ src/
    ├─ intendEvent.h         Intend（意图闭集）+ clearIntend
    ├─ gameData.h            PuGameData：单个游戏模式的游戏数据
    ├─ button/               Button（运行期态）+ ButtonStore（表驱动派生）
-   ├─ entity/               Entity（POD）+ EntityStore（槽位复用，由状态持有）
+   ├─ entity/               Entity（POD + CollisionBox）+ EntityStore（dense 池，handle→下标，由状态持有）
+   │  ├─ entityKind.h       EntityKind：Null / Card / Player（闭集词表）
+   │  └─ entity.h|store     Entity（POD）+ EntityStore（一等公民：getAllEntitys / getEntityRef）
    ├─ stateMachine/         GameStateMachine（push/pop/replace）+ IGameState
    │  └─ gameState/         Lobby / Select / Pause / PuGame
    │     └─ puGameStateLogic/
-   │        └─ battle.h|cpp 战斗规则：选中 / 拖动 / 悬停（阶段机待接）
+   │        ├─ phase.h      Phase 枚举 + nextPhase（一局内的时间结构）
+   │        └─ battle.h|cpp 战斗规则：Phase 阶段机 + 输入解释（选中 / 拖动 / 悬停）
    └─ contract/             快照与帧上下文——render 唯一可见的 logic 目录
       ├─ renderData.h       RenderData（一帧渲染快照）
       ├─ renderDataPu.h     RenderDataPu（实体快照）
       ├─ stateContext.h     StateContext（帧中段：意图 / dt / 输入 / 按钮）
-      └─ battleContext.h    BattleContext（世界视图：PuGameData + EntityStore）
+      └─ battleContext.h    BattleContext（世界视图： EntityStore）
 ```
 
 ---

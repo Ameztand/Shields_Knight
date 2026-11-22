@@ -8,6 +8,8 @@
 
 | 版本 | 日期 | 一句话 |
 |---|---|---|
+| V0.1.6 | 2026-11-22 | `PuGameData` 退场（字段归 `Battle`，`BattleContext` 收窄为 `EntityStore`）；`EntityKind` 增 `Card`/`Player`；`Entity` 保持 POD + `CollisionBox`（`pos` 为中心）；实体池改 dense（`erase` 删除、弃墓碑、`handle` 全面替换 `id`） |
+| V0.1.5 | 2026-11-21 | `Battle` 阶段机 `Phase` + 单点 switch 流转 |
 | V0.1.4 | 2026-11-20 | 拆黑板：`Intend` 独立成文件、`StateContext` 收口为唯一帧上下文、`Data` 删除；`TimeClock` 产出 dt（秒制 + 钳制），拖动/悬停机制搬进 `Battle` |
 | V0.1.3 | 2026-11-19 | 资源表 + 加载失败回退纯色；`fitInto`/`fitApply` 合并为 `computeFit`，`FitResult` 收窄为 scale / pos |
 | V0.1.2.11 | 2026-11-19 | 修复停止追踪 `pic/` 后的哈希问题和文档问题， `stable/V0.1.2.9` 迁为常规 tag `V0.1.2.9`（同提交 `9de6cb0`） |

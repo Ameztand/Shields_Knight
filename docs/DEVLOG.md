@@ -69,6 +69,16 @@
 
 **16. 无调用者的接口不写。** 答不出"调用者是谁、什么时候调"就不是接口，是负债。
 
+**17. 边沿量与层级度要分层。**
+只在 1 帧存在的量（`Falling` / `Rising`）的消费者不能待在条件门后面——`if (phase)` / `if (state)`
+里的 `== Falling` 会永久丢掉落在门外的那些帧，症状是"有时点了没反应"，且和手速相关。
+同理，数组顺序一旦被当作层级或优先级，删除策略就不能再打乱它（`swap-remove` 由此出局）。
+
+**18. "空"只住一层。**
+存储层用哨兵（`kind == Null` / 空槽位），接口层用 `nullptr`；两层都放哨兵就是两份真相，必须永远同步，
+而没有任何东西保证它。顺带：`constexpr Entity Eentity = {}` 会要求类型是字面类型，
+`std::vector` 成员与虚析构都进不来。
+
 ### 不能删的资产
 
 | 资产 | 为什么 |
@@ -146,11 +156,46 @@ CMake Error: Not a file: .../build/mingw/CMakeFiles/VerifyGlobs.cmake
 
 **推论**：`build/` 永远不入库——入了 git，每个克隆者都会中同一招，报错里还会出现别人机器上的路径。`.gitignore` 里那条 `build/` 是对的。
 
+### 位置语义改了，`setPosition` 的语义不会跟着改
+
+`CollisionBox::pos` 从"左上角"改成"中心"之后，`sf::RectangleShape::setPosition` 仍然要**左上角**。
+写成 `setPosition({ ety.left() - ety.collisionBox_.pos.x, ... })` 时 `pos` 两边抵消，结果恒为 `-w/2`：
+四张牌全部画在 (-50,-50)，只剩画布左上角 50×50 露出来。
+**判据**：改完出现"看得见但点不中"或"画对了点不中"，先比对绘制与命中是不是同一套派生边界。
+
+### 一个变量的唯一赋值点被放在依赖它的条件内部（死锁 if）
+
+`draggedCentrePos_` 初值 `Epos`，唯一赋值 `setDraggedCentrePos(...)` 写在
+`if (getDraggedCentrePos() != Epos)` **里面** → 条件永假 → 锚点永远等于初值 → 拖不动。
+**追法**：grep 出该变量的全部写入行，逐行看它是否在某个依赖它的分支内部。
+
+### `const` 数据成员会让容器的整对象赋值静默失效
+
+`const uint32_t handle_` 使隐式拷贝赋值被 delete → `entitys_[i] = e` 编不过，`std::sort` 同时不可用。
+容器的元素类型不要加 `const` 成员，约束写在注释里（`entity.h:14` 已经是第三次踩）。
+
 ---
 
 ## 版本手记
 
 > 倒序，最新在上。只记"为什么"；"改了什么"见 `VERSION.md` 与 git。
+
+### V0.1.6 — 数据归属收口：`PuGameData` 退场，实体池改 dense
+
+> `V0.1.5` 只落了阶段机（`Phase` + 单点 switch），没动数据归属，手记并入本条。
+
+**否决**：给 `EntityStore` 交出 `std::vector<Entity>&`。外部一次 `erase` / `push_back` 就让
+`HandleToIndex_` 与 `entitys_` 脱钩，而"handle↔下标同步"是这个类唯一的职责。改成：全池只给
+`const&`（`getAllEntitys`），改动走单体可写入口 `getEntityRef(handle)`。
+
+**否决**：swap-remove 删除（与末尾互换）。它打乱数组顺序，而顺序正被当作**层级**（渲染层叠次序）
+和**选中优先级**（取最后一个命中 = 视觉最上层）使用。改用 `erase`：保持创建序；代价 O(N) 在 N=10 时无感；
+而且"整个重建索引"不会漏更新——逐项更新漏一行是静默错误（map 指向错槽，改到的不是那张牌）。
+
+**落地**：`Entity` 保持 POD，几何收进 `CollisionBox`（`pos` 是中心）；派生边界 `left/top/right/bottom`
+与绘制专用 `leftFor/topFor/shapeSize(scale)` 共用同一份定义。
+
+**边界**：`cards_` 仍与池子脱钩（`deleteEntitys` 不清名册），`onEnter` 未复位；两条见 `PLAN.md`。
 
 ### V0.1.4 — `Data` 退场：意图出黑板、帧上下文收口、dt 回到帧循环
 

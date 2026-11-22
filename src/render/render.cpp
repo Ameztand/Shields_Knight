@@ -58,25 +58,31 @@ void Renderer::renderButton(sf::RenderWindow& window, const RenderData& renderDa
         //临时借用渲染实体
         for (const auto& ety : renderData.entitys_[staID].entitys_)
         {
-            if (ety.kind == EntityKind::Null) continue;//跳过墓碑
+            sf::Color Geay = { 160, 160, 160 };
 
-            sf::RectangleShape shape({ ety.w, ety.h });
-            shape.setPosition({ ety.left(), ety.top() });   // 中心 → 左上角
-            sf::RectangleShape shapeBig({ (float)(ety.w * 1.1), (float)(ety.h * 1.1) });//硬凑，不用fit.h?
-            shapeBig.setPosition({ (float)(ety.left() - ety.w * 0.05), (float)(ety.top() - ety.h * 0.05) });   // 中心 → 左上角
+            sf::RectangleShape shape({ ety.shapeSize(1.0f).x, ety.shapeSize(1.0f).y });
+            shape.setPosition({ ety.leftFor(1.0f), ety.topFor(1.0f) });   // 中心 → 左上角
+            sf::RectangleShape shapeBig({ ety.shapeSize(1.1f).x, ety.shapeSize(1.1f).y });//硬凑，不用fit.h?
+            shapeBig.setPosition({ ety.leftFor(1.1f), ety.topFor(1.1f) });   // 中心 → 左上角
 
-            //长悬停背景
-            if (ety.isLongHover)
-            {
-                //放大做临时检测长悬停效果
-                sf::RectangleShape shape2({ (float)(ety.w * 1.25), (float)(ety.h * 1.25) });//硬凑，不用fit.h?
-                shape2.setPosition({ (float)(ety.left() - ety.w * 0.125), (float)(ety.top() - ety.h * 0.125) });   // 中心 → 左上角
-                shape2.setFillColor(sf::Color::Red);
-                window.draw(shape2);
-            }
+            sf::RectangleShape shapeBack({ ety.shapeSize(1.0f).x, ety.shapeSize(1.0f).y });
+            shapeBack.setPosition({ (float)(ety.leftFor(1.0f) - 10.f), (float)(ety.topFor(1.0f)) + 10.f });   // 中心 → 左上角
+            sf::RectangleShape shapeBigBack({ ety.shapeSize(1.1f).x, ety.shapeSize(1.1f).y });//硬凑，不用fit.h?
+            shapeBigBack.setPosition({ (float)(ety.leftFor(1.1f) - 10.f), (float)(ety.topFor(1.1f)) + 10.f });   // 中心 → 左上角
+
+            //放大做临时检测长悬停效果
+            //sf::RectangleShape shapeMax({ ety.shapeSize(1.25f).x, ety.shapeSize(1.25f).y });//硬凑，不用fit.h?
+            //shapeMax.setPosition({ ety.leftFor(1.25f), ety.topFor(1.25f) });   // 中心 → 左上角
+            sf::RectangleShape shapeMaxBack({ ety.shapeSize(1.5f).x, ety.shapeSize(1.5f).y });//硬凑，不用fit.h?
+            shapeMaxBack.setPosition({ (float)(ety.leftFor(1.5f) - 5.f), (float)(ety.topFor(1.5f)) + 5.f });   // 中心 → 左上角
+
+            shapeMaxBack.setFillColor(sf::Color::Cyan);
+            shapeBack.setFillColor(Geay);
+            shapeBigBack.setFillColor(Geay);
+            //shapeMax.setFillColor(sf::Color::Cyan);
 
             //是否选择
-            if (ety.handle.id == renderData.entitys_[staID].selectedID_)
+            if (ety.handle_ == renderData.entitys_[staID].selectedID_)
             {
                 shape.setFillColor(sf::Color::Yellow);//选择
                 shapeBig.setFillColor(sf::Color::Yellow);//选择
@@ -86,18 +92,35 @@ void Renderer::renderButton(sf::RenderWindow& window, const RenderData& renderDa
                 shapeBig.setFillColor(sf::Color::Red);
             }
 
-            //渲染
-            if (ety.isHovered && !ety.isLongHover)
+            //渲染背景
+            if (ety.isLongHover)
             {
-                 window.draw(shapeBig);
+                window.draw(shapeMaxBack);
             }
-            else {
+            if(ety.isHovered)
+            {
+                window.draw(shapeBigBack);
+            }else
+            {
+                window.draw(shapeBack);
+            }
+
+            //渲染实体
+            // if (ety.isLongHover)
+            // {
+            //     //window.draw(shapeMax);
+            // }
+            if(ety.isHovered)
+            {
+                window.draw(shapeBig);
+            }else
+            {
                 window.draw(shape);
             }
         }
     }
     //临时渲染按钮，后续汇总到配置表
-    
+
 }
 
 void Renderer::drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Rect& area)

@@ -1,80 +1,90 @@
 #include "entityStore.h"
 
-int EntityStore::findIndex(const uint32_t id) const
+#include <iostream>
+
+int EntityStore::findIndex(const uint32_t handle) const
 {
-	if (id <= 0) return -1;
-	auto it = setoff.find(id);
-	if (it != setoff.end()) return it->second;
+	if (handle <= 0) return -1;
+	auto it = HandleToIndex_.find(handle);
+	if (it != HandleToIndex_.end()) return it->second;
 	return -1;
 }
 
-void EntityStore::registerEntitys(const EntityKind kind, const Vec2 pos)
+// Entity* EntityStore::getEntity(const uint32_t handle) const{
+// 	if (handle <= 0)return nullptr;
+// 	int i = findIndex(handle);
+// 	return (i != -1) ? &entitys_[i] : nullptr;
+// }
+
+uint32_t EntityStore::registerEntitys(const EntityKind kind, const Vec2 pos, const float w, const float h)
 {
 	//entitys_.clear();
 
 	//临时构造
-	Entity e;
-	e.handle.id = ++id;          // ← 用你自己的计数器，别再写死
-	e.kind = kind;
-	e.pos = pos;//考虑检查生成时是否重叠？或者临时代码不用管，后续直接进手牌
-	e.vel = { 0.f, 0.f };
-	e.w = 100.f; e.h = 100.f; e.speed = 300.f;
+	Entity e(++handle_, kind, CollisionBox{pos, w, h});
+	//handle_++;
 
 	int i = entitys_.size();
-	if (freeList_.empty()) entitys_.push_back(e);
-	else { i = freeList_.front(); freeList_.pop(); entitys_[i] = e; }
-	setoff[e.handle.id] = i;
+	entitys_.push_back(e);
+	//if (freeList_.empty()) entitys_.push_back(e);
+	//else { i = freeList_.front(); freeList_.pop(); entitys_[i] = e; }
+	HandleToIndex_[e.handle_] = i;
 
-	//entitys_.push_back(e);//临时构造
-	//返回 handle.id ？
+	return e.handle_;
 }
 
-void EntityStore::deleteEntitys(const uint32_t id)
+bool EntityStore::deleteEntitys(const uint32_t handle)
 {
-	if (id == 0)return;
-	auto it = setoff.find(id);
-	if (it != setoff.end()) 
+	const int i = findIndex(handle);
+    if (i == -1) return false;
+	entitys_.erase(entitys_.begin() + i);//删除索引为0+i的元素，entitys_[i] 返回的是 Entity&（元素本身），类型对不上
+	HandleToIndex_.clear();//保留桶，HandleToIndex_ = {}会释放旧桶
+
+	for (int k = 0; k < (int)entitys_.size(); ++k)
 	{
-		int i = it->second;
-		freeList_.push(i);
-		entitys_[i].kind = EntityKind::Null;
-		setoff.erase(id);
-		//return true;
+		//HandleToIndex_[entitys_[k].handle_] = k;
+		const auto [it, ok] = HandleToIndex_.emplace(entitys_[k].handle_, k);
+        if (!ok) std::cout << "BUG: duplicate handle " << entitys_[k].handle_ << "\n";
+		//不返回false，错误信息仅输出
 	}
-	//return false;
+	return true;
 }
 
-const std::vector<Entity>& EntityStore::commitEntitys() const
+const std::vector<Entity>& EntityStore::getAllEntitys() const
 {
 	return entitys_;
 }
 
-const Entity& EntityStore::getEntity(const uint32_t id) const
+// const Entity& EntityStore::getEntity(const uint32_t handle) const
+// {
+// 	if (handle == 0)return Eentity;
+// 	auto it = HandleToIndex_.find(handle);
+// 	if (it != HandleToIndex_.end())
+// 	{
+// 		int i = it->second;
+// 		return entitys_[i];
+// 	}
+// 	return Eentity;
+// }
+
+const Entity *EntityStore::getEntity(const uint32_t handle) const
 {
-	if (id == 0)return Eentity;
-	auto it = setoff.find(id);
-	if (it != setoff.end())
-	{
-		int i = it->second;
-		return entitys_[i];
-	}
-	return Eentity;
+	//if (handle <= 0)return nullptr;//有findIndex兜底
+	int i = findIndex(handle);
+	if (i != -1) return &entitys_[i];
+    return nullptr;
 }
 
-void EntityStore::setEntity(const Entity& ety, const uint32_t id)
+Entity *EntityStore::getEntityRef(const uint32_t handle)
 {
-	if (id == 0)return;
-	auto it = setoff.find(id);
-	if (it != setoff.end())
-	{
-		int i = it->second;
-		entitys_[i] = ety;
-	}
+    int i = findIndex(handle);
+	if (i != -1) return &entitys_[i];
+    return nullptr;
 }
 
-void EntityStore::updateHover(const uint32_t id, const double dt)
+void EntityStore::updateHover(const uint32_t handle, const double dt)
 {
-	int i = findIndex(id);
+	int i = findIndex(handle);
 	if (i != -1)
 	{
 		//不判断是否为墓碑
@@ -84,9 +94,9 @@ void EntityStore::updateHover(const uint32_t id, const double dt)
 	}
 }
 
-void EntityStore::clearHover(const uint32_t id)
+void EntityStore::clearHover(const uint32_t handle)
 {
-	int i = findIndex(id);
+	int i = findIndex(handle);
 	if (i != -1)
 	{
 		//不判断是否为墓碑
@@ -98,7 +108,6 @@ void EntityStore::clearHover(const uint32_t id)
 void EntityStore::clearAllHover()
 {
 	for (auto& ety : entitys_) {
-		if (ety.kind == EntityKind::Null) continue;
 		ety.hoverTime = 0;
 		ety.isHovered = ety.isLongHover = false;
 	}
@@ -108,7 +117,7 @@ void EntityStore::initEntityStore()
 {
 	//？？？
 	entitys_.clear();
-	while (!freeList_.empty())freeList_.pop();
-	setoff.clear();
-	id = 0;//牌号清空
+	//while (!freeList_.empty())freeList_.pop();
+	HandleToIndex_.clear();
+	handle_ = 0;//handle清空
 }

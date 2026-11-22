@@ -2,7 +2,6 @@
 
 #include "include/common.h"
 #include "logic/stateMachine/IGameState.h"
-#include "logic/gameData.h"
 #include "logic/entity/entityStore.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/battle.h"
 
@@ -12,11 +11,8 @@ class PuGame :public IGameState {
 private:
     static constexpr GameStateKind ID = GameStateKind::PuGame;//关键词问题？
 
-    PuGameData gameData;
     EntityStore entityPool;
     Battle battle;
-
-    void translateMsg(StateContext& ctx);
 
 public:
 

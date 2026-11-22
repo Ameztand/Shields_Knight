@@ -31,18 +31,11 @@ namespace HandleInput2 {
 //    return entityStore_.commitEntitys();
 //}
 
-void PuGame::translateMsg(StateContext& ctx)
-{
-    gameData.F1_.update(ctx.msgData.F1);
-    gameData.Alt_.update(ctx.msgData.Alt);
-}
-
 void PuGame::onEnter(StateContext& ctx)
 {
-    gameData.initGameData();//或许需要世界信息？
     entityPool.initEntityStore();
     //entityPool.registerEntitys(EntityKind::testEntity);
-    BattleContext battleCtx{ gameData, entityPool };
+    BattleContext battleCtx{ entityPool };
     battle.onEnter(ctx, battleCtx);
 }
 
@@ -54,20 +47,12 @@ void PuGame::onExit(StateContext& ctx)
 
 void PuGame::onSuspend(StateContext& ctx)
 {
-    int temp = gameData.getCnt();
-    temp /= 2;
-    gameData.setCnt(temp);
-    //printf("触发onSuspend，cnt减半，及cnt = %d\n", temp);//不知道为什么用不了，只能用endl强行刷新
-    std::cout << "onSuspend: cnt = " << gameData.getCnt() << std::endl;   // ← 换成 cout + endl
+
 }
 
 void PuGame::onResume(StateContext& ctx)
 {
-    int temp = gameData.getCnt();
-    temp += 1;
-    gameData.setCnt(temp);
-    //printf("触发onResume，cnt加一，及cnt = %d\n", temp);
-    std::cout << "onResume: cnt = " << gameData.getCnt() << std::endl;
+
 }
 
 void PuGame::tick(StateContext& ctx)
@@ -75,15 +60,15 @@ void PuGame::tick(StateContext& ctx)
     //退出
     if (HandleInput2::EscPuase(ctx))return;
 
-    BattleContext battleCtx{ gameData, entityPool };
+    BattleContext battleCtx{ entityPool };
     battle.tick(ctx, battleCtx);
 }
 
 void PuGame::submitRender(RenderDataPu& out)
 {
     //还没跳过墓碑
-    out.entitys_ = entityPool.commitEntitys();
-    out.selectedID_ = gameData.getID();
+    out.entitys_ = entityPool.getAllEntitys();
+    out.selectedID_ = battle.getHeldID();
     //out.selectedHoverID_ = gameData_.getHoverID();
     //if (gameData_.getHoverID() != 0) out.loogTimeHover_ = entityStore_.getEntity(gameData_.getHoverID()).isLongHover;
 }
