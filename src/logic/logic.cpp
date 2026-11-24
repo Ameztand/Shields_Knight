@@ -8,6 +8,7 @@
 #include "logic/contract/stateContext.h"
 #include "logic/intendEvent.h"
 #include "input/msgData.h"
+#include "logic/contract/layerOut.h"
 
 struct StateContext;
 
@@ -117,41 +118,33 @@ void Logic::updateRenderData(const float dt)
 {
 	renderData.state_.clear();
     renderData.item_.clear();
-
-	StateContext ctx{ intend, dt , cacheMsgData , buttons.commitButtons()[static_cast<size_t>(stateStack.getStaID())]  };  // 有界上下文
+	renderData.Background_ = BackgroundHandle::Null;
 
 	const auto ids = stateStack.getStaStack();
-	for(size_t i = 0; i < ids.size(); ++i)
+	for(size_t i = 0; i < ids.size(); ++i)//从下往上遍历栈
 	{
-		renderData.state_.push_back(ids[i]);
-		renderData.item_.emplace_back();      // 先给这一层开一个空桶
-
-		//背景
-		//后续专门出个背景数组，不走logic
-		for (const auto& btn : buttons.commitButtons()[static_cast<size_t>(ids[i])]) {
-			if(btn.status.kind != ButtonKind::Background) break;
-			RenderDataItem item{ (int)btn.status.handle, btn.status.area };
-			item.isHover_ = btn.isHovered;
-			item.isClicked_ = btn.isClicked;
-			item.isLongTimeHover_ = btn.isLongHover;
-			renderData.item_.back().push_back(item);
-		}
+		//renderData.item_.emplace_back();      // 先给这一层开一个空桶
+		LayerOut layerOut;
 
 		//实体
-		if (IGameState* sta = stateStack.getStateAt(i))
-		{
-			sta->submitRender(ctx, renderData.item_.back());
-		}
+    	if (IGameState* sta = stateStack.getStateAt(i)) sta->submitRender(layerOut);
+
+		//背景
+		if (layerOut.Background_ != BackgroundHandle::Null) renderData.Background_ = layerOut.Background_;
 
 		//按钮
 		for (const auto& btn : buttons.commitButtons()[static_cast<size_t>(ids[i])]) {
-			if(btn.status.kind == ButtonKind::Background) continue;
 			RenderDataItem item{ (int)btn.status.handle, btn.status.area };
 			item.isHover_ = btn.isHovered;
 			item.isClicked_ = btn.isClicked;
 			item.isLongTimeHover_ = btn.isLongHover;
-			renderData.item_.back().push_back(item);
+			layerOut.items_.push_back(item);
 		}
+
+		// 归档：两者永远同时 push
+    	renderData.state_.push_back(ids[i]);
+    	if (layerOut.enumLayerID_ == (int)GameStateKind::PuGame) renderData.bout_ = layerOut.bout_;
+    	renderData.item_.push_back(std::move(layerOut.items_));
 	}
 }
 

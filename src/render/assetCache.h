@@ -6,6 +6,7 @@
 #include <SFML/Graphics/Texture.hpp>
 
 #include "include/buttonHandle.h"
+#include "include/config/backgroundTable.h"
 #include "include/config/assetTable.h"
 
 class AssetCache {
@@ -17,9 +18,14 @@ private:
     static void loadInto(Slot& slot, const AssetSpec& spec);
 
     std::array<Slot, kButtonHandleCount> buttons_{};
-    Slot bgLobby_{}, bgNull_{};
+    std::array<Slot, kBackgroundHandleCount> backgrounds_{};
+    std::array<Slot, kCardKindCount>   cards_{};
+    std::array<Slot, kPlayerKindCount> players_{};
 public:
     void loadAll();// 只在 Renderer::onEnter 调一次
 
-    const sf::Texture* textureOf(ButtonHandle handle) const;//临时支持按钮纹理
+    const sf::Texture* textureOf(ButtonHandle handle) const;
+    const sf::Texture* textureOf(BackgroundHandle handle) const;
+    const sf::Texture* textureOf(CardKind kind) const;
+    const sf::Texture* textureOf(PlayerKind kind) const;
 };

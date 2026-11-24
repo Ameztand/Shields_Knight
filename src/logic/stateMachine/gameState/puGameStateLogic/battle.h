@@ -5,7 +5,7 @@
 
 #include "include/common.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/phase.h"
-#include "logic/contract/renderDataItem.h"
+#include "logic/contract/layerOut.h"
 
 struct StateContext;
 struct BattleContext;
@@ -48,5 +48,5 @@ public:
     void onEnter(StateContext& stateCtx, BattleContext& battleCtx);
     void onExit(StateContext& stateCtx, BattleContext& battleCtx);
     void tick(StateContext& stateCtx, BattleContext& battleCtx);
-    void submitRender(StateContext& stateCtx, BattleContext& battleCtx, std::vector<RenderDataItem>& out);
+    void submitRender(BattleContext& battleCtx, LayerOut& out);
 };

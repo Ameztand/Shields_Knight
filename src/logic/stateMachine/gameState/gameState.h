@@ -18,7 +18,7 @@ public:
     void onSuspend(StateContext& ctx) override;
     void onResume(StateContext& ctx) override;
     void tick(StateContext& ctx)override;
-    void submitRender(StateContext& ctx, std::vector<RenderDataItem>& out) override;
+    void submitRender(LayerOut& out) override;
     GameStateKind getID() const override;
 };
 
@@ -34,7 +34,7 @@ public:
     void onSuspend(StateContext& ctx) override;
     void onResume(StateContext& ctx) override;
     void tick(StateContext& ctx)override;
-    void submitRender(StateContext& ctx, std::vector<RenderDataItem>& out) override;
+    void submitRender(LayerOut& out) override;
     GameStateKind getID() const override;
 };
 
@@ -50,7 +50,7 @@ public:
     void onSuspend(StateContext& ctx) override;
     void onResume(StateContext& ctx) override;
     void tick(StateContext& ctx)override;
-    void submitRender(StateContext& ctx, std::vector<RenderDataItem>& out) override;
+    void submitRender(LayerOut& out) override;
     GameStateKind getID() const override;
 };
 

@@ -22,7 +22,8 @@ private:
     int findIndex(const uint32_t handle) const;
 
 public:
-    uint32_t registerEntitys(const EntityKind kind, const Vec2 pos = {100.f, 100.f}, const float w = 200.f, const float h = 100.f);
+    uint32_t registerEntitys(const CardKind kind, const Vec2 pos = {100.f, 100.f}, const float w = 200.f, const float h = 100.f);
+    uint32_t registerEntitys(const PlayerKind kind, const Vec2 pos = {100.f, 100.f}, const float w = 200.f, const float h = 100.f);
     bool deleteEntitys(const uint32_t handle);
 
     const std::vector<Entity>& getAllEntitys() const;

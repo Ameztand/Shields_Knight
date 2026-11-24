@@ -180,6 +180,22 @@ CMake Error: Not a file: .../build/mingw/CMakeFiles/VerifyGlobs.cmake
 
 > 倒序，最新在上。只记"为什么"；"改了什么"见 `VERSION.md` 与 git。
 
+### V0.1.8 — 接缝换成「层提交陈述」：`LayerOut`、背景分轴、实体接美术
+
+**现象**：V0.1.7 的 `submitRender(StateContext& ctx, vector<RenderDataItem>& out)` 有三处说不清：① `out` 是裸 vector，层只能交条目，交不了帧级标量——背景和回合数无处安放，只能挤进 item 或塞进 ctx；② `ctx` 在渲染路径上只被用来读 `buttonList`，而它按**栈顶**构造，非顶层的层拿到的是错的按钮表；③ 四个状态的 `submitRender` 还在 push 按钮，和 `Logic::updateRenderData` 重复。
+
+**判断**：`submitRender` 的语义是「层提交自己的陈述」，那就该有一个结构化出参。判据是「帧级字段的装填者必须唯一」——不是把整帧 `RenderData&` 交给层（那样每层可写任何格子、最后写者胜），而是给每层一个**它自己的**出参 `LayerOut`，由 `Logic` 在一处汇合成帧。
+
+**否决**：让某一层直接 `#include "logic/contract/renderData.h"` 并写 `renderData.bout_`。否决理由：帧级字段会退化成全栈共享的单格，写者不唯一；而且 `submitRender` 收 `RenderData&` 等于把整帧所有权下放给四个状态，权限大于需求。
+
+**落地**：`layerOut.h` 定义 `{ enumLayerID_, items_, Background_, bout_ }`，`IGameState::submitRender(LayerOut&)`，`StateContext&` 从渲染路径退出；按钮投影彻底归 `Logic`（四个状态不再 push 按钮），`ButtonKind` 随之退役（它唯一职责是「是不是背景」这一 bit）；背景独立成 `BackgroundHandle` + `kBackgroundTable`（**按 handle 索引，不按状态**）+ `RenderData::Background_`，状态自己报背景、`Pause` 报 `Null` 表示不声明；实体种类拆两层（`EntityKind` 判别 + `CardKind`/`PlayerKind` 具体种类）进 `RenderDataItem::enumSubKind_`，`assetTable` 拆成四表；`fit.h` 主实现改成 float 原生 `computeFitImpl`，`Rect` / `Box` 各三行适配。
+
+**踩坑**：`fit.h` 一度照抄出两份 26 行的 `computeFit`（`Rect` 版、`Box` 版），只差「宽高从哪来」和「中心怎么算」两行，策略 switch 与 `extraScale` 尾段全是复制品。加一条新 `FitPolicy` 要改两处；而 `extraScale` 尾段改一处漏一处时，症状是「按钮悬停位置对、卡牌悬停偏移」——只有把鼠标移到卡牌上才看得见。后改为一份 float 主实现 + 两个适配器。
+
+**踩坑**：`Box::pos` 是**中心**、`Rect::pos` 是**左上角**，字段同名不同义。接美术时把 `Box::pos` 当 `Rect::pos` 传给 `computeFit`，贴图整体右移 `w/2`、下移 `h/2`，表现为「美术和碰撞箱错位」；而调试红框是用 `leftFor/topFor` 算的、位置正确，所以看起来像美术画错了。修法：`box.left()/top()`；同时给 `box.h` 的 `pos` 补上 `//中心坐标`。
+
+**边界**：`RenderDataItem` 现在是 `type_ + enumKind_ + enumSubKind_` 三层 + `box_`/`rect_` 双份几何 + 6 个 bool + `hp_`/`shield_`，字段并集比 V0.1.7 更重。`bout_` 恒为 0（`battle.cpp` 写死），回合数还没有真实来源。`Pause` 不报背景也不上覆盖层，暂停时看到的是下层背景。
+
 ### V0.1.7 — 渲染快照逐层投影：`RenderDataItem` 统一载荷，`ButtonKind` / `ButtonHandle` 分轴
 
 **现象**：`RenderData` 里装的是 `Button` 与 `Entity` 的**本体**，`render.cpp` 直接调 `leftFor(1.1f)`、读 `isHovered`、拿 `handle_ == selectedID_` 判选中，还要 `#include "logic/button/button.h"`。快照认识两个 domain 类型，渲染层已经在替逻辑回答"放大几倍"。

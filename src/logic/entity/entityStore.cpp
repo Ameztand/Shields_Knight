@@ -18,12 +18,29 @@ int EntityStore::findIndex(const uint32_t handle) const
 // 	return (i != -1) ? &entitys_[i] : nullptr;
 // }
 
-uint32_t EntityStore::registerEntitys(const EntityKind kind, const Vec2 pos, const float w, const float h)
+uint32_t EntityStore::registerEntitys(const CardKind kind, const Vec2 pos, const float w, const float h)
 {
 	//entitys_.clear();
 
 	//临时构造
-	Entity e(++handle_, kind, Box{pos, w, h});
+	Entity e(++handle_, kind, pos, w, h);
+	//handle_++;
+
+	int i = entitys_.size();
+	entitys_.push_back(e);
+	//if (freeList_.empty()) entitys_.push_back(e);
+	//else { i = freeList_.front(); freeList_.pop(); entitys_[i] = e; }
+	HandleToIndex_[e.handle_] = i;
+
+	return e.handle_;
+}
+
+uint32_t EntityStore::registerEntitys(const PlayerKind kind, const Vec2 pos, const float w, const float h)
+{
+	//entitys_.clear();
+
+	//临时构造
+	Entity e(++handle_, kind, pos, w, h);
 	//handle_++;
 
 	int i = entitys_.size();

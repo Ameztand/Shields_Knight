@@ -61,13 +61,10 @@ void Lobby::tick(StateContext& ctx)
     }
 }
 
-void Lobby::submitRender(StateContext& ctx, std::vector<RenderDataItem>& out)
+void Lobby::submitRender(LayerOut& out)
 {
-    for(const auto& btn : ctx.buttonList)
-    {
-        RenderDataItem item{(int)(btn.status.handle), btn.status.area};
-        out.push_back(item);
-    }
+    out.enumLayerID_ = (int)getID();
+    out.Background_ = BackgroundHandle::LobbyBackground;
 }
 
 GameStateKind Lobby::getID() const
@@ -115,13 +112,10 @@ void Select::tick(StateContext& ctx)
     }
 }
 
-void Select::submitRender(StateContext& ctx, std::vector<RenderDataItem>& out)
+void Select::submitRender(LayerOut& out)
 {
-    for(const auto& btn : ctx.buttonList)
-    {
-        RenderDataItem item{(int)(btn.status.handle), btn.status.area};
-        out.push_back(item);
-    }
+    out.enumLayerID_ = (int)getID();
+    out.Background_ = BackgroundHandle::NullBackground;
 }
 
 GameStateKind Select::getID() const
@@ -178,13 +172,10 @@ void Pause::tick(StateContext& ctx)
     }
 }
 
-void Pause::submitRender(StateContext& ctx, std::vector<RenderDataItem>& out)
+void Pause::submitRender(LayerOut& out)
 {
-    for(const auto& btn : ctx.buttonList)
-    {
-        RenderDataItem item{(int)(btn.status.handle), btn.status.area};
-        out.push_back(item);
-    }
+    out.enumLayerID_ = (int)getID();
+    out.Background_ = BackgroundHandle::Null;
 }
 
 GameStateKind Pause::getID() const

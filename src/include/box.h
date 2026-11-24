@@ -3,7 +3,7 @@
 #include "common.h"
 
 struct Box{
-    Vec2 pos;
+    Vec2 pos;//中心坐标
     float width;
     float height;
 

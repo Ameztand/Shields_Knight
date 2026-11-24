@@ -2,6 +2,7 @@
 
 #include "include/common.h"
 #include "include/gameStateKind.h"
+#include "include/backgroundHandle.h"
 #include "logic/contract/renderDataItem.h"
 
 
@@ -13,4 +14,7 @@ struct RenderData{
     std::vector<std::vector<RenderDataItem>> item_;//全部实体
 
     bool debugPanel_ = false;
+
+    int bout_ = 0;
+    BackgroundHandle Background_ = BackgroundHandle::Null;
 };

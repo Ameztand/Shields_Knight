@@ -5,8 +5,11 @@
 #include <array>//为了kAssetTable数组
 
 #include "include/buttonHandle.h"
+#include "include/backgroundHandle.h"
 #include "include/view/fit.h"    // FitPolicy考虑分离？
 #include "include/config/colorTable.h"
+#include "include/cardKind.h"
+#include "include/playerKind.h"
 
 // 一件美术资源的全部说明。path == nullptr 表示"没有美术，画纯色"。
 struct AssetSpec {
@@ -16,11 +19,9 @@ struct AssetSpec {
     float       extraScale = 1.f;   // 视觉放大：只影响绘制，不影响命中
 };
 
-inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetTable {{
+// 按钮美术资源表
+inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetButtonTable {{
     {}, //Null
-    { "./pic/background_null.png", FitPolicy::Contain, colorOf(ColorKey::White) }, //NullBackground
-
-    { "./pic/background.png",      FitPolicy::Contain, colorOf(ColorKey::White) }, //LobbyBackground 
     { "./pic/LobbyStartButton.png", FitPolicy::Contain, colorOf(ColorKey::Green), 1.3f },//LobbyStart//1.3仅图像放大
 
     {}, {}, {}, // SelectLeft, SelectMiddle, SelectRight,
@@ -28,14 +29,49 @@ inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetTable {{
     {} // PuGameTest,
 
     // Null,
-    // NullBackground,
-    // LobbyBackground, LobbyStart, 
+    // LobbyStart, 
     // SelectLeft, SelectMiddle, SelectRight,
     // PauseResume, PauseRestart, PauseBackLobby,
     // PuGameTest,
-    // COUNT
 }};
 
+// 背景美术资源表
+inline constexpr std::array<AssetSpec, kBackgroundHandleCount> kAssetBackgroundTable {{
+    {}, //Null
+    { "./pic/background_null.png", FitPolicy::Contain, colorOf(ColorKey::White) }, //NullBackground
+
+    { "./pic/background.png",      FitPolicy::Contain, colorOf(ColorKey::White) }, //LobbyBackground 
+
+    // Null,
+    // NullBackground,
+    // LobbyBackground
+}};
+
+// 卡片美术资源表
+inline constexpr std::array<AssetSpec, kCardKindCount> kAssetCardTable {{
+    {}, //Null
+    { "./pic/testAOneSkill.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//testAOneSkill
+}};
+
+// 玩家美术资源表
+inline constexpr std::array<AssetSpec, kPlayerKindCount> kAssetPlayerTable {{
+    {}, //Null
+    { "./pic/testPlayer.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//testPlayer
+}};
+
+
 inline const AssetSpec& assetOf(ButtonHandle handle) {
-    return kAssetTable[static_cast<size_t>(handle)];
+    return kAssetButtonTable[static_cast<size_t>(handle)];
+}
+
+inline const AssetSpec& assetOf(BackgroundHandle handle) {
+    return kAssetBackgroundTable[static_cast<size_t>(handle)];
+}
+
+inline const AssetSpec& assetOf(CardKind handle) {
+    return kAssetCardTable[static_cast<size_t>(handle)];
+}
+
+inline const AssetSpec& assetOf(PlayerKind handle) {
+    return kAssetPlayerTable[static_cast<size_t>(handle)];
 }

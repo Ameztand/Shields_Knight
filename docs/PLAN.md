@@ -13,13 +13,18 @@
 | 未触发 | 主 | 手牌与玩家数组：`Hand{ owner, cards }` + `players_`（2 玩家） | 要做双人对局 |
 | 未触发 | 主 | 回合制归属过滤：命中后只保留 `activePlayer_` 的牌 | 出现两个 player，否则能拖对面的牌 |
 | 未触发 | 主 | 碰撞箱梯形变形：选中态收窄上沿，命中与绘制共用同一份 `corners()` | 卡牌要画成透视 |
-| 未触发 | 主 | 收窄渲染契约：`Config` 运行时结构 + 适配器 + `drawLayer` + 纹理缓存 + 实体帧表 | 要给实体贴图，或要播动画 |
+| 未触发 | 主 | 收窄渲染契约·续：`Config` 运行时结构 + 实体帧表 + 动画 | 实体要播帧动画（现在每种一张静态图） |
 | 未触发 | 主 | 让数据离开代码：JSON 读取 + 校验 + 失败回退 + 手动重载 | 有 3~4 样东西的位置要反复调 |
 | 未触发 | 主 | 第二个游戏模式的世界数据落点（模式间怎么分家；不预设结构） | 第二个游戏模式出现 |
-| 已到 | 支 | 背景是「帧的底」不是「层的底」：每状态各 push 一条全屏背景，Pause 层会盖住下层实体 | 出现第二个覆盖层，或要做背景过场 |
+| 已到 | 支 | `LayerOut` 瘦身：`enumLayerID_` 用 `int`、`bout_` 用裸 `int`，`logic.cpp` 里硬编码 `== (int)GameStateKind::PuGame` | 改 `std::optional<int> bout_`，`LayerOut` 收成 3 字段，Logic 不再认识具体状态 |
+| 已到 | 支 | 实体条目的 `rect_` 已无读者（实体分支只吃 `box_`），`RenderDataItem` 双几何的一半是死计算 | `PLAN:21` 并集收窄时一起删 |
+| 已到 | 支 | `Box::pos` 是中心 / `Rect::pos` 是左上角，同名不同义（已连续踩两次） | 改名 `Box::centre`：跨 `box.h` / `entity.h` / `entityStore` / `battle` / `render` / `renderDataItem` 六处，机械改名 |
+| 已到 | 支 | `fit.h` 的 `computeFitImpl` 放在头文件的匿名 namespace 里，每个 TU 一份拷贝 | 改成命名空间作用域的 `inline`（或直接用 `inline` 函数） |
+| 已到 | 支 | `bout_` 恒为 0：`battle.cpp` 写死，没有回合数来源 | 加入真正的回合推进（`Settle` 结算后 +1） |
+| 已到 | 支 | `render.cpp` 实体分支下 60+ 行注释掉的旧渲染代码 | 随时可删 |
+| 已到 | 支 | `renderDataItem.h` / `battle.h` / `assetCache.h` 末尾缺换行，违反 `.editorconfig` | 一次改完 |
 | 已到 | 支 | 绘制顺序靠 `push_back` 顺序隐式决定，`Logic::updateRenderData` 注释里的「排序」没实现 | 层序要调，或加入第四种 item |
 | 已到 | 支 | `RenderDataItem` 是字段并集：`box_`/`rect_` 二选一、六个 bool 分属两类、`hp_`/`shield_` 仅玩家 | 出现第三种 item 类型 |
-| 已到 | 支 | `RenderDataItem::asset_` 无人写无人读，且是 `char*`（丢了 const） | 接实体贴图时 |
 | 已到 | 支 | 暗面 `rgba` 硬编码在 `Pause::submitRender` | 要第二种遮罩色 |
 | 已到 | 支 | `commitRenderData()` 按值返回 + `render()` 内又拷一份：每帧两次全量拷贝 | 快照条目上百，或要做性能测量 |
 | 已到 | 支 | [缺陷] `cards_` 与实体池脱钩：`deleteEntitys` 不清手牌名册 | 打出牌后 `cards_` 留死 handle；按手牌遍历即崩 |
@@ -31,7 +36,6 @@
 | 已到 | 支 | `HitTest` 从 `battle.cpp` 搬到头文件 | 别的状态 / 渲染也要用命中判定时 |
 | 已到 | 支 | 不变量断言 `checkInvariants()`：`setoff.size()` == 活实体数、下标不指向墓碑、`handle` 唯一 | 手写 `if` + 打印，**不用 `assert`**（Release 带 `NDEBUG`） |
 | 已到 | 支 | [缺陷] 绘制区比命中区大 30%（仅大厅开始按钮） | `fitApply(res, 1.3f)`：命中 200×80，绘制约 260×104 |
-| 已到 | 支 | [缺陷] 背景按「栈底是不是 Lobby」猜 | `Renderer::renderBackground` 的 `front() == Lobby` |
 | 已到 | 支 | [缺陷] 设计分辨率硬编码两处 | `include/common.h` 的 `BackgroundRect`、`include/config/designView.h`（`FitResult::center` 已在 V0.1.3 消失） |
 | 已到 | 支 | [缺陷] 长按阈值与业务耦合：点击只认 `Falling`，`DownL` 无消费者 | `ButtonStore::tick` |
 | 已到 | 支 | [验证] 覆盖层（Pause）进出后按钮仍可用 | 跑一遍 Pause 进出；旧判断“已被分格覆盖”待实跑复核 |

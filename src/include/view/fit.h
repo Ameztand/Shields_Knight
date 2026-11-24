@@ -2,7 +2,8 @@
 
 #include <SFML/System/Vector2.hpp>
 
-#include "include/common.h"        // Rect
+#include "include/common.h"        // Rect,Vec2
+#include "include/box.h"        // Box
 
 // ===== 缩放策略 =====
 enum class FitPolicy {
@@ -17,31 +18,44 @@ struct FitResult {
     sf::Vector2f pos   = { 0.0f, 0.0f };
 };
 
-inline FitResult computeFit(const sf::Vector2f img_size, const Rect& targetRect, const FitPolicy policy, float extraScale = 1.f)
-{
-    FitResult res;
-    if (img_size.x <= 0.f || img_size.y <= 0.f || targetRect.height <= 0 || targetRect.width <= 0) {
-        return res;                     // 尺寸非法：原样返回，别产生 inf/nan
+namespace{
+    // 主实现：只认（图像尺寸，目标中心，目标宽高），全是 float
+    inline FitResult computeFitImpl(const sf::Vector2f imgSize, const Vec2 centre,      // 中心，不是左上角
+                                    const sf::Vector2f targetSize, const FitPolicy policy, const float extraScale)
+    {
+        FitResult res;
+        if (imgSize.x <= 0.f || imgSize.y <= 0.f || targetSize.x <= 0.f || targetSize.y <= 0.f) return res;
+
+        const float kx = targetSize.x / imgSize.x;
+        const float ky = targetSize.y / imgSize.y;
+        switch (policy) {
+            case FitPolicy::Cover:   { const float k = (kx > ky) ? kx : ky; res.scale = {k, k}; break; }
+            case FitPolicy::Contain: { const float k = (kx < ky) ? kx : ky; res.scale = {k, k}; break; }
+            case FitPolicy::Stretch:   res.scale = {kx, ky}; break;
+        }// ← 不写 default：将来加策略时编译器会提醒你漏了分支
+
+        const sf::Vector2f size{ imgSize.x * res.scale.x, imgSize.y * res.scale.y };
+        const sf::Vector2f s   { size.x * extraScale, size.y * extraScale };
+        
+        return { { res.scale.x * extraScale, res.scale.y * extraScale },
+                 { centre.x - s.x * 0.5f, centre.y - s.y * 0.5f } };
     }
+}
 
-    const float kx = static_cast<float>(targetRect.width) / img_size.x;    // 按宽塞进去要几倍
-    const float ky = static_cast<float>(targetRect.height) / img_size.y;   // 按高塞进去要几倍
+// Box：pos 就是中心，原样给
+inline FitResult computeFit(const sf::Vector2f imgSize, const Box& targetBox,
+                            const FitPolicy policy, const float extraScale = 1.f)
+{
+    return computeFitImpl(imgSize, targetBox.pos, { targetBox.width, targetBox.height }, policy, extraScale);
+}
 
-    switch (policy) {
-        case FitPolicy::Cover:   { const float k = (kx > ky) ? kx : ky; res.scale = {k, k}; break; }
-        case FitPolicy::Contain: { const float k = (kx < ky) ? kx : ky; res.scale = {k, k}; break; }
-        case FitPolicy::Stretch:   res.scale = {kx, ky}; break;
-    }                                 // ← 不写 default：将来加策略时编译器会提醒你漏了分支
-
-    const sf::Vector2f size  { img_size.x * res.scale.x, img_size.y * res.scale.y };//基础缩放
-    const sf::Vector2f center = { static_cast<float>(targetRect.pos.x) + targetRect.width * 0.5f,
-                                  static_cast<float>(targetRect.pos.y) + targetRect.height * 0.5f };
-    res.pos = { center.x - size.x * 0.5f,    //靠size计算
-                center.y - size.y * 0.5f };
-
-    if (extraScale == 1.f) return { res.scale, res.pos };
-
-    const sf::Vector2f s{ size.x * extraScale, size.y * extraScale };
-    return { { res.scale.x * extraScale, res.scale.y * extraScale },
-             { center.x - s.x * 0.5f, center.y - s.y * 0.5f } };
+// Rect：pos 是左上角，先换算成中心
+inline FitResult computeFit(const sf::Vector2f imgSize, const Rect& targetRect,
+                            const FitPolicy policy, const float extraScale = 1.f)
+{
+    const sf::Vector2f size{ static_cast<float>(targetRect.width), static_cast<float>(targetRect.height) };
+    return computeFitImpl(imgSize,
+                          { static_cast<float>(targetRect.pos.x) + size.x * 0.5f,
+                            static_cast<float>(targetRect.pos.y) + size.y * 0.5f },
+                          size, policy, extraScale);
 }

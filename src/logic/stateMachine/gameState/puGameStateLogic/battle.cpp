@@ -125,7 +125,7 @@ void Battle::onEnter(StateContext &stateCtx, BattleContext &battleCtx)
     setPhase(Phase::Setup);
     const Vec2 poss[4] = {{100.f, 100.f}, {250.f, 100.f}, {400.f, 100.f}, {550.f, 100.f} };
     for(int i=0; i<4; i++){
-        addCard(battleCtx.entityPool.registerEntitys(EntityKind::Card, poss[i], 100.f, 100.f));
+        addCard(battleCtx.entityPool.registerEntitys(CardKind::testAOneSkill, poss[i], 225.f, 400.f));
     }
     updatePhase();//直接进入start,防止多发牌
 }
@@ -143,7 +143,7 @@ void Battle::tick(StateContext &stateCtx, BattleContext &battleCtx)
     //临时搭建而不是队列
     switch (getPhase()) {
     case Phase::Setup:
-        addCard(battleCtx.entityPool.registerEntitys(EntityKind::Card, {100.f, 100.f}, 100.f, 100.f));
+        addCard(battleCtx.entityPool.registerEntitys(CardKind::testAOneSkill, {100.f, 100.f}, 225.f, 400.f));
         updatePhase();//应该压入队列，而不是直接切换
         break;
     case Phase::Start:
@@ -179,13 +179,15 @@ void Battle::tick(StateContext &stateCtx, BattleContext &battleCtx)
     
 }
 
-void Battle::submitRender(StateContext& stateCtx, BattleContext& battleCtx,std::vector<RenderDataItem> &out)
+void Battle::submitRender(BattleContext& battleCtx, LayerOut &out)
 {
-    //out.clear();//作为第一个写者，清空上一帧数据
     //添加实体
     for (auto& ety : battleCtx.entityPool.getAllEntitys())
     {
         RenderDataItem item{ (int)(ety.kind_), ety.collisionBox_ };
+
+        item.enumKind_ = (int)ety.kind_;
+        item.enumSubKind_  = (ety.kind_ == EntityKind::Card)? (int)ety.cardKind_: (int)ety.playerKind_;
 
         item.isHeld_ = (ety.handle_ == getHeldID());
         item.isDragged_ = (ety.handle_ == getDraggedID());
@@ -194,6 +196,11 @@ void Battle::submitRender(StateContext& stateCtx, BattleContext& battleCtx,std::
         item.hp_ = ety.hp_;
         item.shield_ = ety.shield_;
         //item.asset_;
-        out.push_back(item);
+        out.items_.push_back(item);
     }
+
+    
+
+
+    out.bout_ = 0;
 }

@@ -8,6 +8,8 @@
 #include "logic/contract/stateContext.h"
 #include "logic/contract/renderDataItem.h"
 
+// #include "include/config/buttonTable.h"
+
 
 namespace HandleInput2 {
     bool EscPop(StateContext& ctx)
@@ -64,20 +66,14 @@ void PuGame::tick(StateContext& ctx)
     battle.tick(ctx, battleCtx);
 }
 
-void PuGame::submitRender(StateContext& ctx, std::vector<RenderDataItem>& out)
+void PuGame::submitRender(LayerOut& out)
 {
-    ////先入背景
-    //RenderDataItem background{(int)(ctx.buttonList[0].status.handle), ctx.buttonList[0].status.area};
-    //out.push_back(background);
+    out.enumLayerID_ = (int)getID();
 
     BattleContext battleCtx{ entityPool };
-    battle.submitRender(ctx, battleCtx, out);
+    battle.submitRender(battleCtx, out);
 
-    //for(int i = 1; i < ctx.buttonList.size(); i++)//i=1跳过背景
-    //{
-    //    RenderDataItem item{(int)(ctx.buttonList[i].status.handle), ctx.buttonList[i].status.area};
-    //    out.push_back(item);
-    //}
+    out.Background_ = BackgroundHandle::NullBackground;
 }
 
 GameStateKind PuGame::getID() const

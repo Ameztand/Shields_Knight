@@ -4,11 +4,18 @@
 
 #include "include/common.h"
 #include "include/box.h"
-#include "logic/entity/entityKind.h"
+#include "include/entityKind.h"
+#include "include/cardKind.h"
+#include "include/playerKind.h"
 
 struct Entity {
     uint32_t handle_; // 0 = 无效,spawn 时分配，之后永不改//第三次了不要加const!!!!!
     EntityKind kind_ = EntityKind::Null;
+
+    //二选一
+    CardKind cardKind_ = CardKind::Null;
+    PlayerKind playerKind_ = PlayerKind::Null;
+
     Box collisionBox_; // 碰撞箱是【派生的】，不存储其他
 
     //悬停
@@ -29,9 +36,9 @@ struct Entity {
     
     
 
-    explicit Entity(uint32_t handle, EntityKind kind, Vec2 pos, float width, float height)
-        : handle_(handle), kind_(kind), collisionBox_{pos, width, height} {}
+    explicit Entity(uint32_t handle, CardKind cardKind, Vec2 pos, float width, float height)
+        : handle_(handle), kind_(EntityKind::Card), cardKind_(cardKind), collisionBox_{pos, width, height} {}
     
-    explicit Entity(uint32_t handle, EntityKind kind, Box collisionBox)
-        : handle_(handle), kind_(kind), collisionBox_(collisionBox) {}
+    explicit Entity(uint32_t handle, PlayerKind playerKind, Vec2 pos, float width, float height)
+        : handle_(handle), kind_(EntityKind::Player), playerKind_(playerKind), collisionBox_{pos, width, height} {}
 };

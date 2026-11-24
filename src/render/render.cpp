@@ -8,11 +8,25 @@
 #include "include/view/fit.h"
 #include "include/box.h"
 #include "logic/contract/renderDataItem.h"
+#include "include/entityKind.h"
+#include "include/cardKind.h"
+#include "include/playerKind.h"
+//#include "include/config/backgroundTable.h"
 
 namespace {
     // 将 uint32_t 转换为 sf::Color
     sf::Color toColor(uint32_t rgb) {
         return sf::Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+    }
+
+    const Box rectToBox (const Rect& rect)
+    {
+        return Box( { (float)(rect.pos.x + rect.width / 2), (float)(rect.pos.y + rect.height / 2) }, (float)rect.width, (float)rect.height);
+    }
+
+    const Rect boxToRect (const Box& box)
+    {
+        return { { (int)(box.pos.x - box.width / 2), (int)(box.pos.y - box.height / 2) }, (int)box.width, (int)box.height };
     }
 }
 
@@ -36,6 +50,14 @@ void Renderer::renderSetView(sf::RenderWindow &window, const Screen &screen)
 
 void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData)
 {
+    //渲染背景
+    for(const auto& bg : kBackgroundTable[(int)renderData.Background_])
+    {
+        const AssetSpec& spec = assetOf(bg.handle);
+        drawAsset(window, spec, assets_.textureOf(bg.handle), bg.area);
+    }
+
+
     const size_t depth = renderData.state_.size() < renderData.item_.size()
                        ? renderData.state_.size() : renderData.item_.size();
     for(size_t i = 0; i < depth; ++i)
@@ -49,49 +71,69 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
             }
             else if(item.type_ == ItemType::Entity)
             {
-                //暂时没有渲染实体的配置表
-                sf::Color Geay = { 160, 160, 160 };
-
-                sf::RectangleShape shape({ item.box_.fitSize(1.0f).width, item.box_.fitSize(1.0f).height });
-                shape.setPosition({ item.box_.leftFor(1.0f), item.box_.topFor(1.0f) });   // 中心 → 左上角
-                sf::RectangleShape shapeBig({ item.box_.fitSize(1.1f).width, item.box_.fitSize(1.1f).height });//硬凑，不用fit.h?
-                shapeBig.setPosition({ item.box_.leftFor(1.1f), item.box_.topFor(1.1f) });   // 中心 → 左上角
-
-                sf::RectangleShape shapeBack({ item.box_.fitSize(1.0f).width, item.box_.fitSize(1.0f).height });
-                shapeBack.setPosition({ (float)(item.box_.leftFor(1.0f) - 10.f), (float)(item.box_.topFor(1.0f)) + 10.f });   // 中心 → 左上角
-                sf::RectangleShape shapeBigBack({ item.box_.fitSize(1.1f).width, item.box_.fitSize(1.1f).height });//硬凑，不用fit.h?
-                shapeBigBack.setPosition({ (float)(item.box_.leftFor(1.1f) - 10.f), (float)(item.box_.topFor(1.1f)) + 10.f });   // 中心 → 左上角
-
-                //放大做临时检测长悬停效果
-                sf::RectangleShape shapeMaxBack({ item.box_.fitSize(1.5f).width, item.box_.fitSize(1.5f).height });//硬凑，不用fit.h?
-                shapeMaxBack.setPosition({ (float)(item.box_.leftFor(1.5f) - 5.f), (float)(item.box_.topFor(1.5f)) + 5.f });   // 中心 → 左上角
-
-                shapeMaxBack.setFillColor(sf::Color::Cyan);
-                shapeBack.setFillColor(Geay);
-                shapeBigBack.setFillColor(Geay);
-                //shapeMax.setFillColor(sf::Color::Cyan);
-
-                //是否选择
-                if (item.isHeld_) 
+                const float extraScale = item.isLongTimeHover_ ? 1.5f : (item.isHover_ ? 1.1f : 1.0f);
+                if(item.enumKind_ == (int)EntityKind::Card)
                 {
-                    shape.setFillColor(sf::Color::Yellow);//选择
-                    shapeBig.setFillColor(sf::Color::Yellow);//选择
+                    const AssetSpec& spec = assetOf((CardKind)item.enumSubKind_);
+                    drawAsset(window, spec, assets_.textureOf((CardKind)item.enumSubKind_), item.box_.fitSize(extraScale));
                 }
-                else {
-                    shape.setFillColor(sf::Color::Red);
-                    shapeBig.setFillColor(sf::Color::Red);
+                else if(item.enumKind_ == (int)EntityKind::Player)
+                {
+                    const AssetSpec& spec = assetOf((PlayerKind)item.enumSubKind_);
+                    drawAsset(window, spec, assets_.textureOf((PlayerKind)item.enumSubKind_), item.box_.fitSize(extraScale));
                 }
 
-                //渲染背景
-                if (item.isLongTimeHover_)window.draw(shapeMaxBack);
-                if(item.isHover_)window.draw(shapeBigBack);
-                else window.draw(shapeBack);
+                sf::RectangleShape shape({ item.box_.width, item.box_.height });
+                shape.setPosition({ item.box_.left(), item.box_.top() });        // Box 是中心坐标 → 转左上角
+                shape.setFillColor(sf::Color::Transparent);
+                shape.setOutlineColor((item.isHeld_) ? sf::Color::Yellow : sf::Color::Red);
+                shape.setOutlineThickness((item.box_.width+item.box_.height)*0.01f);
+                window.draw(shape);
+                
 
-                //渲染实体
-                if(item.isHover_) window.draw(shapeBig);
-                else window.draw(shape);
+                // //暂时没有渲染实体的配置表
+                // sf::Color Geay = { 160, 160, 160 };
 
-                //std::cout << item.enumKind_ << " ";
+                // sf::RectangleShape shape({ item.box_.fitSize(1.0f).width, item.box_.fitSize(1.0f).height });
+                // shape.setPosition({ item.box_.leftFor(1.0f), item.box_.topFor(1.0f) });   // 中心 → 左上角
+                // sf::RectangleShape shapeBig({ item.box_.fitSize(1.1f).width, item.box_.fitSize(1.1f).height });//硬凑，不用fit.h?
+                // shapeBig.setPosition({ item.box_.leftFor(1.1f), item.box_.topFor(1.1f) });   // 中心 → 左上角
+
+                // sf::RectangleShape shapeBack({ item.box_.fitSize(1.0f).width, item.box_.fitSize(1.0f).height });
+                // shapeBack.setPosition({ (float)(item.box_.leftFor(1.0f) - 10.f), (float)(item.box_.topFor(1.0f)) + 10.f });   // 中心 → 左上角
+                // sf::RectangleShape shapeBigBack({ item.box_.fitSize(1.1f).width, item.box_.fitSize(1.1f).height });//硬凑，不用fit.h?
+                // shapeBigBack.setPosition({ (float)(item.box_.leftFor(1.1f) - 10.f), (float)(item.box_.topFor(1.1f)) + 10.f });   // 中心 → 左上角
+
+                // //放大做临时检测长悬停效果
+                // sf::RectangleShape shapeMaxBack({ item.box_.fitSize(1.5f).width, item.box_.fitSize(1.5f).height });//硬凑，不用fit.h?
+                // shapeMaxBack.setPosition({ (float)(item.box_.leftFor(1.5f) - 5.f), (float)(item.box_.topFor(1.5f)) + 5.f });   // 中心 → 左上角
+
+                // shapeMaxBack.setFillColor(sf::Color::Cyan);
+                // shapeBack.setFillColor(Geay);
+                // shapeBigBack.setFillColor(Geay);
+                // //shapeMax.setFillColor(sf::Color::Cyan);
+
+                // //是否选择
+                // if (item.isHeld_) 
+                // {
+                //     shape.setFillColor(sf::Color::Yellow);//选择
+                //     shapeBig.setFillColor(sf::Color::Yellow);//选择
+                // }
+                // else {
+                //     shape.setFillColor(sf::Color::Red);
+                //     shapeBig.setFillColor(sf::Color::Red);
+                // }
+
+                // //渲染背景
+                // if (item.isLongTimeHover_)window.draw(shapeMaxBack);
+                // if(item.isHover_)window.draw(shapeBigBack);
+                // else window.draw(shapeBack);
+
+                // //渲染实体
+                // if(item.isHover_) window.draw(shapeBig);
+                // else window.draw(shape);
+
+                // //std::cout << item.enumKind_ << " ";
             }
         }
     }
@@ -110,6 +152,23 @@ void Renderer::drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const 
     // 有美术 / 加载成功
     sf::Sprite sprite(*tex);
     const FitResult res = computeFit(sprite.getLocalBounds().size, area, spec.policy, spec.extraScale);
+    sprite.setScale(res.scale);
+    sprite.setPosition(res.pos);
+    target.draw(sprite);
+}
+
+void Renderer::drawAsset(sf::RenderTarget &target, const AssetSpec &spec, const sf::Texture *tex, const Box &box)
+{
+    if (!tex) {// 无美术 / 加载失败
+        sf::RectangleShape shape({ box.width, box.height });
+        shape.setPosition({ box.left(), box.top() });
+        shape.setFillColor(toColor(spec.rgb));
+        target.draw(shape);
+        return;
+    }
+    // 有美术 / 加载成功
+    sf::Sprite sprite(*tex);
+    const FitResult res = computeFit(sprite.getLocalBounds().size, box, spec.policy, spec.extraScale);
     sprite.setScale(res.scale);
     sprite.setPosition(res.pos);
     target.draw(sprite);

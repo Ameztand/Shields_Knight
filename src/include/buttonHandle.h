@@ -4,8 +4,7 @@
 
 enum class ButtonHandle {
     Null,
-    NullBackground,
-    LobbyBackground, LobbyStart, 
+    LobbyStart, 
     SelectLeft, SelectMiddle, SelectRight,
     PauseResume, PauseRestart, PauseBackLobby,
     PuGameTest,

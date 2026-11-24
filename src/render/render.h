@@ -18,7 +18,8 @@ private:
 
     void renderSetView(sf::RenderWindow& window, const Screen& screen);
     void renderItem(sf::RenderWindow& window, const RenderData& renderData);
-    void drawAsset(sf::RenderTarget&, const AssetSpec&, const sf::Texture*, const Rect&);
+    void drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Rect& area);
+    void drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Box& box);
 
     void onEnter();
     void onExit();
