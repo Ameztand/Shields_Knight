@@ -18,29 +18,29 @@ struct FitResult {
     sf::Vector2f pos   = { 0.0f, 0.0f };
 };
 
-namespace{
-    // 主实现：只认（图像尺寸，目标中心，目标宽高），全是 float
-    inline FitResult computeFitImpl(const sf::Vector2f imgSize, const Vec2 centre,      // 中心，不是左上角
+
+// 主实现：只认（图像尺寸，目标中心，目标宽高），全是 float
+inline FitResult computeFitImpl(const sf::Vector2f imgSize, const Vec2 centre,      // 中心，不是左上角
                                     const sf::Vector2f targetSize, const FitPolicy policy, const float extraScale)
-    {
-        FitResult res;
-        if (imgSize.x <= 0.f || imgSize.y <= 0.f || targetSize.x <= 0.f || targetSize.y <= 0.f) return res;
+{
+    FitResult res;
+    if (imgSize.x <= 0.f || imgSize.y <= 0.f || targetSize.x <= 0.f || targetSize.y <= 0.f) return res;
 
-        const float kx = targetSize.x / imgSize.x;
-        const float ky = targetSize.y / imgSize.y;
-        switch (policy) {
-            case FitPolicy::Cover:   { const float k = (kx > ky) ? kx : ky; res.scale = {k, k}; break; }
-            case FitPolicy::Contain: { const float k = (kx < ky) ? kx : ky; res.scale = {k, k}; break; }
-            case FitPolicy::Stretch:   res.scale = {kx, ky}; break;
-        }// ← 不写 default：将来加策略时编译器会提醒你漏了分支
+    const float kx = targetSize.x / imgSize.x;
+    const float ky = targetSize.y / imgSize.y;
+    switch (policy) {
+        case FitPolicy::Cover:   { const float k = (kx > ky) ? kx : ky; res.scale = {k, k}; break; }
+        case FitPolicy::Contain: { const float k = (kx < ky) ? kx : ky; res.scale = {k, k}; break; }
+        case FitPolicy::Stretch:   res.scale = {kx, ky}; break;
+    }// ← 不写 default：将来加策略时编译器会提醒你漏了分支
 
-        const sf::Vector2f size{ imgSize.x * res.scale.x, imgSize.y * res.scale.y };
-        const sf::Vector2f s   { size.x * extraScale, size.y * extraScale };
+    const sf::Vector2f size{ imgSize.x * res.scale.x, imgSize.y * res.scale.y };
+    const sf::Vector2f s   { size.x * extraScale, size.y * extraScale };
         
-        return { { res.scale.x * extraScale, res.scale.y * extraScale },
+    return { { res.scale.x * extraScale, res.scale.y * extraScale },
                  { centre.x - s.x * 0.5f, centre.y - s.y * 0.5f } };
-    }
 }
+
 
 // Box：pos 就是中心，原样给
 inline FitResult computeFit(const sf::Vector2f imgSize, const Box& targetBox,
