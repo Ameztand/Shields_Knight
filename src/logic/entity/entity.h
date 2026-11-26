@@ -8,6 +8,11 @@
 #include "include/cardKind.h"
 #include "include/playerKind.h"
 
+struct Section{
+    int x = 0;
+    int y = 0;
+};
+
 struct Entity {
     uint32_t handle_; // 0 = 无效,spawn 时分配，之后永不改//第三次了不要加const!!!!!
     EntityKind kind_ = EntityKind::Null;
@@ -30,6 +35,12 @@ struct Entity {
     int hpMax_ = 10000;
     int shield_ = 0;
     float shieldMax_ = 0.8f;//根据最大生命值%计算
+
+    //卡牌数据
+    
+    Section section ={0,0};//护盾区间
+    int atk_ = 0;//攻击值
+    int cnt_ = 0;//流转次数
 
     //void skill();改为指针函数
 
