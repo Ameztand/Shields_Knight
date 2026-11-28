@@ -101,37 +101,6 @@ Entity *EntityStore::getEntityRef(const uint32_t handle)
     return nullptr;
 }
 
-void EntityStore::updateHover(const uint32_t handle, const double dt)
-{
-	int i = findIndex(handle);
-	if (i != -1)
-	{
-		//不判断是否为墓碑
-		entitys_[i].hoverTime += dt;
-		entitys_[i].isHovered = entitys_[i].hoverTime > 0;
-		entitys_[i].isLongHover = entitys_[i].hoverTime > entitys_[i].hoverThreshold;
-	}
-}
-
-void EntityStore::clearHover(const uint32_t handle)
-{
-	int i = findIndex(handle);
-	if (i != -1)
-	{
-		//不判断是否为墓碑
-		entitys_[i].hoverTime = 0;
-		entitys_[i].isHovered = entitys_[i].isLongHover = false;
-	}
-}
-
-void EntityStore::clearAllHover()
-{
-	for (auto& ety : entitys_) {
-		ety.hoverTime = 0;
-		ety.isHovered = ety.isLongHover = false;
-	}
-}
-
 void EntityStore::initEntityStore()
 {
 	//？？？

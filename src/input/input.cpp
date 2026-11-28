@@ -48,21 +48,21 @@ void Input::translate(const Screen& screen, std::optional<sf::Vector2i> mousePos
         prevKeys_[i] = curr; //保存当前状态?
     }
 
-    //鼠标坐标
-    //mousePos_.x = rawMousePos_.x;
-    //mousePos_.y = rawMousePos_.y;
-    //鼠标坐标映射
-    //const sf::Vector2f world = screen.toDesign(window_);// 每帧取真实像素+映射
-    //mousePos_.x = static_cast<int>(world.x);
-    //mousePos_.y = static_cast<int>(world.y);
     // 鼠标坐标：拆盒 + 换算
     if (mousePos) {
         rawMousePos_ = *mousePos;
         const sf::Vector2f world = screen.toDesign(rawMousePos_);
-        mousePos_.x = static_cast<int>(world.x);
-        mousePos_.y = static_cast<int>(world.y);
+        // 只有落在设计区域内才算有鼠标：黑边、窗口外、最小化 → 无鼠标
+        if (world.x >= 0.f && world.x < screen.design.x && world.y >= 0.f && world.y < screen.design.y)
+        {
+            mousePos_ = Position{ static_cast<int>(world.x), static_cast<int>(world.y) };
+        }
+        else
+        {
+            mousePos_ = std::nullopt;
+        }
     } else {
-        mousePos_ = Epos;        // 没有有效位置 → 谁都不悬停
+        mousePos_ = {};        // 没有有效位置 → 谁都不悬停
     }
 }
 

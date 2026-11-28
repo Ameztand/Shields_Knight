@@ -25,9 +25,10 @@ void ButtonStore::tick(const GameStateKind nowSta, const MsgData& msgData, const
     //轮询判断(只检查栈顶状态)
     size_t sta = (size_t)nowSta;
     auto& vec = buttonList[sta];
+    const std::optional<Position>& mouse = msgData.MousePos;
     for (auto& btn : vec) {
         //检查悬停
-        bool tempHoveredSta = btn.status.area.contains(msgData.MousePos);
+        bool tempHoveredSta = mouse && btn.status.area.contains(*mouse);
         btn.isHovered = tempHoveredSta;
         if(tempHoveredSta){
             btn.hoverTime += dt;

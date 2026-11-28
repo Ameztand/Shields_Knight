@@ -1,5 +1,7 @@
 #pragma once  // 防止重复包含
 
+#include <optional>
+
 #include "include/common.h"
 
 enum class KeySta{
@@ -21,7 +23,7 @@ struct MsgData {
     KeySta D = KeySta::Null;
 
     KeySta MouseL = KeySta::Null;//鼠标左键
-    Position MousePos = Epos;
+    std::optional<Position> MousePos = std::nullopt;
 
     static constexpr bool held(KeySta s) {
     return s != KeySta::Null && s != KeySta::Rising;

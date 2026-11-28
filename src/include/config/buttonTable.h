@@ -14,7 +14,14 @@ struct ButtonConfig {
     //不再const
     Rect area;
     ButtonHandle handle;
-   };
+};
+
+struct ButtonStatus{
+
+    ButtonConfig config;
+};
+
+//inline constexpr ButtonConfig lobbystartButton {lobbystartButton, ButtonHandle::LobbyStart};
 
 //配置单状态按钮数组
 inline constexpr std::array<ButtonConfig, 1> kLobbyButtons {{ 

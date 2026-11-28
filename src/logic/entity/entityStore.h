@@ -30,9 +30,5 @@ public:
     const Entity* getEntity(const uint32_t handle) const;
     Entity* getEntityRef(const uint32_t handle);
 
-    void updateHover(const uint32_t handle, const double dt);
-    void clearHover(const uint32_t handle);
-    void clearAllHover();
-
     void initEntityStore();
 };

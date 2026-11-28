@@ -49,12 +49,14 @@ void PuGame::onExit(StateContext& ctx)
 
 void PuGame::onSuspend(StateContext& ctx)
 {
-
+    BattleContext battleCtx{entityPool}; 
+    battle.onSuspend(ctx, battleCtx);
 }
 
 void PuGame::onResume(StateContext& ctx)
 {
-
+    BattleContext battleCtx{entityPool}; 
+    battle.onResume(ctx, battleCtx);
 }
 
 void PuGame::tick(StateContext& ctx)

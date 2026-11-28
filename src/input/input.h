@@ -30,7 +30,7 @@ private:
 
     //帧快照-加工数据
     std::array<KeySta, COUNT> keySta_ = {};
-    Position mousePos_ = Epos;//转换坐标类型定义
+    std::optional<Position> mousePos_ = std::nullopt;//转换坐标类型定义
     
     MsgData msgData;//输出数据
 

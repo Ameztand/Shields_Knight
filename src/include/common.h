@@ -24,9 +24,6 @@ struct Position {
     }
 };
 
-//单位坐标(-1,-1)
-inline constexpr Position Epos{-1, -1};
-
 // ========== 区域 ==========
 //传参(左上角坐标，宽，高)
 struct Rect {
@@ -63,6 +60,3 @@ struct Rect {
     }
     constexpr bool operator!=(const Rect& o) const { return !(*this == o); }
 };
-
-//单位区域(-1,-1)
-inline constexpr Rect Erect{Epos, 0, 0};
