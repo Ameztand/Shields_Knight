@@ -4,6 +4,7 @@
 #include "logic/stateMachine/IGameState.h"
 #include "logic/entity/entityStore.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/battle.h"
+#include "logic/stateMachine/gameState/puGameStateLogic/battleIntent.h"
 
 #include <vector>
 
@@ -12,7 +13,11 @@ private:
     static constexpr GameStateKind ID = GameStateKind::PuGame;//关键词问题？
 
     EntityStore entityPool;
+    BattleIntent intent;
     Battle battle;
+
+    void handleInput(StateContext& ctx);
+    void updateDragCard(StateContext& ctx);
 
 public:
 

@@ -75,7 +75,7 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
                 if(item.enumKind_ == (int)EntityKind::Card)
                 {
                     const AssetSpec& spec = assetOf((CardKind)item.enumSubKind_);
-                    drawAsset(window, spec, assets_.textureOf((CardKind)item.enumSubKind_), item.box_.fitSize(extraScale));
+                    drawAsset(window, spec, assets_.textureOf((CardKind)item.enumSubKind_), item.box_.fitSize(extraScale), item.offset_);
                 }
                 else if(item.enumKind_ == (int)EntityKind::Player)
                 {
@@ -140,7 +140,7 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
     //std::cout << std::endl;
 }
 
-void Renderer::drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Rect& area)
+void Renderer::drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Rect& area, const Vec2 offset)
 {
     if (!tex) {// 无美术 / 加载失败
         sf::RectangleShape shape({ float(area.width), float(area.height) });
@@ -153,11 +153,11 @@ void Renderer::drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const 
     sf::Sprite sprite(*tex);
     const FitResult res = computeFit(sprite.getLocalBounds().size, area, spec.policy, spec.extraScale);
     sprite.setScale(res.scale);
-    sprite.setPosition(res.pos);
+    sprite.setPosition({res.pos.x + offset.x, res.pos.y + offset.y});
     target.draw(sprite);
 }
 
-void Renderer::drawAsset(sf::RenderTarget &target, const AssetSpec &spec, const sf::Texture *tex, const Box &box)
+void Renderer::drawAsset(sf::RenderTarget &target, const AssetSpec &spec, const sf::Texture *tex, const Box &box, const Vec2 offset)
 {
     if (!tex) {// 无美术 / 加载失败
         sf::RectangleShape shape({ box.width, box.height });
@@ -170,7 +170,7 @@ void Renderer::drawAsset(sf::RenderTarget &target, const AssetSpec &spec, const 
     sf::Sprite sprite(*tex);
     const FitResult res = computeFit(sprite.getLocalBounds().size, box, spec.policy, spec.extraScale);
     sprite.setScale(res.scale);
-    sprite.setPosition(res.pos);
+    sprite.setPosition({res.pos.x + offset.x, res.pos.y + offset.y});
     target.draw(sprite);
 }
 

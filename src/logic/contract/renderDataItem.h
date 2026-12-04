@@ -21,6 +21,8 @@ struct RenderDataItem
     Box box_;
     Rect rect_;
 
+    Vec2 offset_ = Vec2{};//仅实体，偏移量，用于渲染时调整位置//后面改为查表
+
     bool isHeld_ = false;//仅实体
     bool isDragged_ = false;//仅实体
     bool isClicked_ = false;//仅按钮
@@ -40,7 +42,8 @@ struct RenderDataItem
         }
 
     explicit RenderDataItem(int enumKind, Rect rect)
-        : type_(ItemType::Button), enumKind_(enumKind), box_(Vec2{}, 0.f, 0.f), rect_(rect) {
+        : type_(ItemType::Button), enumKind_(enumKind), box_(Vec2{0.f, 0.f}, 0.f, 0.f), rect_(rect) {
+            box_.width = (float)rect_.width;
             box_.width = (float)rect_.width;
             box_.height = (float)rect_.height;
             box_.pos = {(float)rect_.pos.x + rect_.width / 2, (float)rect_.pos.y + rect_.height / 2};
