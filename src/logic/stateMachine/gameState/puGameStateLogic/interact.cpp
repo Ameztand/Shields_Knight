@@ -26,13 +26,6 @@ bool Interact::isCard(const EntityStore &pool, uint32_t id) const
     return e && e->kind_ == EntityKind::Card;
 }
 
-uint32_t Interact::deriveRise(const EntityStore &pool) const
-{
-    if (draggedID_ != 0) return 0;                            // 拖动中不抬
-    const uint32_t cand = (heldCardID_ != 0) ? heldCardID_ : hoverID_; // 持有优先于悬停
-    return isCard(pool, cand) ? cand : 0;//由调用者保证e存在？
-}
-
 void Interact::tick(InteractContext &ctx)
 {
     if(ctx.msgData.MousePos) 
@@ -44,7 +37,7 @@ void Interact::tick(InteractContext &ctx)
         const EntityStore& pool = ctx.entityPool;//pool是const
 
         //松手更新状态
-        if (ctx.msgData.MouseL == KeySta::Rising) { draggedID_ = 0; grabOffset_ = {0,0}; }
+        if (ctx.msgData.MouseL == KeySta::Rising) { draggedID_ = 0; heldID_ = 0; grabOffset_ = {0,0}; }
 
         State state = (draggedID_ != 0) ? State::Dragging : State::Normal;
         switch(state){
@@ -60,8 +53,8 @@ void Interact::tick(InteractContext &ctx)
 
                 //更新拾取/点击选中
                 if (ctx.msgData.MouseL == KeySta::Falling) {        // ← 门在"事件"上
-                    heldCardID_ = (hit == heldCardID_ && isCard(pool, hit)) ? 0 : hit;
-                    heldPlayerID_ = (hit == heldPlayerID_ && !isCard(pool, hit)) ? 0 : hit;
+                    //heldID_ = (hit == heldID_) ? 0 : hit;//点击取消持有
+                    heldID_ = hit;
                     if (isCard(pool, hit)) {//仅拖动卡牌
                         draggedID_  = hit;
                         grabOffset_ = mouseVec2 - ctx.entityPool.getEntity(hit)->collisionBox_.pos;
@@ -72,10 +65,8 @@ void Interact::tick(InteractContext &ctx)
             }
             case State::Dragging:
             {
-                // if (Entity* e = ctx.entityPool.getEntityRef(draggedID_)){
-                //     e->collisionBox_.pos = mouseVec2 - grabOffset_;
-                // }
                 hoverID_ = draggedID_;//悬停锁死，拖拽独占
+                heldID_ = draggedID_;//拖拽独占
 
                 break;
             }
@@ -99,11 +90,24 @@ void Interact::tick(InteractContext &ctx)
         }
 
         //更新悬停抬高(高亮)
-        riseCardID_ = deriveRise(pool);
+        if (draggedID_ != 0){// 拖动中不抬
+            riseCardID_ = 0;
+        }else{
+            // 持有优先于悬停
+            //由调用者保证e存在？
+            riseCardID_ = isCard(pool, heldID_)  ? heldID_
+                        : isCard(pool, hoverID_) ? hoverID_ : 0;
+        }               
+
+        //更新按下状态
+        pressedThisFrame_ = (ctx.msgData.MouseL == KeySta::Falling);
     }else{
         //resetAll
+
+        //还是函数开始前先全部resetAll，没有鼠标什么也不干？
+        pressedThisFrame_ = false;
         hoverID_ = 0;
-        riseCardID_ = heldCardID_;
+        riseCardID_ = isCard(ctx.entityPool, heldID_) ? heldID_ : 0;
         draggedID_ = 0;      // 出窗即收尾，避免"拖着牌出窗再进来又接上"
         grabOffset_ = {0,0};
 
@@ -120,9 +124,6 @@ void Interact::tick(InteractContext &ctx)
 void Interact::submitBattleIntent(BattleIntent &out)
 {
     //有悬停就一定有鼠标，有悬停才有后面的操作（后续要改？）
-    out.hasMouse_ = hoverID_ != 0;
-    out.hoverID_ = hoverID_;
-    out.heldCardID_ = heldCardID_;
-    out.heldPlayerID_ = heldPlayerID_;
-    out.riseCardID_ = riseCardID_;
+    out.pressedThisFrame_ = pressedThisFrame_;
+    out.heldID_ = heldID_;
 }

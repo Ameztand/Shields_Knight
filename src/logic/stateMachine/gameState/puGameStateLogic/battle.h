@@ -18,6 +18,8 @@ struct Section;          // 这里只用到 const Section& 形参，不需要完
 class Battle {
 private:
     Phase phase_ = Phase::Setup;
+    uint32_t selectedCardID_  = 0;
+    uint32_t selectedPlayerID_ = 0;
 
     std::vector<uint32_t> cards_;//手牌数组
     std::vector<uint32_t> players_;//玩家数组
@@ -57,5 +59,8 @@ public:
     
     const std::vector<uint32_t>& getCards() const { return cards_; }
     const std::vector<uint32_t>& getPlayers() const { return players_; }
+    uint32_t getSelectedCardID() const { return selectedCardID_; }
+    uint32_t getSelectedPlayerID() const { return selectedPlayerID_; }
+
     //获取回合数？
 };

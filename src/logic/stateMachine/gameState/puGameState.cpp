@@ -77,6 +77,8 @@ void PuGame::updateCardLocation(StateContext &ctx)
         if(Entity* e = entityPool.getEntityRef(cards[i])){
             //因为DraggedID锁定hover为0，只能用RiseCardID
             //被拖着的牌也要占位，为它空出位置
+            // rise 与 dragged 在几何上等价：拖动期间 rise 被清零，用 dragged 补上，
+            // 保证"悬停→按下"这一帧槽位宽度不变（去掉 || 会让后面的牌跳 96px）
             bool hasOffset = interact.getRiseCardID() == cards[i] || e->handle_ == interact.getDraggedID();
 
             if(hasOffset && i != 0)nowX += riseOffset;//第一张位置都是固定的，不用前置位移
@@ -164,15 +166,18 @@ void PuGame::submitRender(LayerOut& out)
         item.enumKind_ = (int)(e->kind_);
         item.enumSubKind_  = (e->kind_ == EntityKind::Card)? (int)e->cardKind_: (int)e->playerKind_;
 
-        if(e->handle_ == intent.riseCardID_) item.offset_ = {0.f, -80.f};
+        //临时兼容，后续单独更新RiseCardID？
+        if(e->handle_ == interact.getRiseCardID() || e->handle_ == battle.getSelectedCardID()) item.offset_ = {0.f, -80.f};
 
-        item.isHeld_ = (e->handle_ == intent.heldCardID_ || e->handle_ == intent.heldPlayerID_);
+        //后续由interact提供结构体？
+        item.isHeld_ = (e->handle_ == battle.getSelectedCardID() || e->handle_ == battle.getSelectedPlayerID());
         item.isDragged_ = (e->handle_ == interact.getDraggedID());
-        item.isHover_ = (e->handle_ == intent.hoverID_);
+        item.isHover_ = (e->handle_ == interact.getHoverID());
+
         item.isLongTimeHover_ = e->isLongHover;
         item.hp_ = e->hp_;
         item.shield_ = e->shield_;
-        //item.asset_;
+        
         out.items_.push_back(item);
     }
     //回合数（后续由battle提供）

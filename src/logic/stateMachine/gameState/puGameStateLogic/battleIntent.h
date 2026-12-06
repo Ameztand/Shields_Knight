@@ -7,9 +7,6 @@ struct BattleIntent {
     bool isClickTESTButton_ = false;
     bool isUpdatePhase_ = false;
 
-    bool hasMouse_ = false;
-    uint32_t heldCardID_ = 0;
-    uint32_t heldPlayerID_ = 0;
-    uint32_t hoverID_ = 0;
-    uint32_t riseCardID_ = 0;//抬高卡牌ID
+    bool pressedThisFrame_  = false;   // ← 边沿：这一帧发生了按下
+    uint32_t heldID_ = 0;//鼠标按下那一帧持有的id，松手就归零
 };

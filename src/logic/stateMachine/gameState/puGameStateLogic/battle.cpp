@@ -151,7 +151,7 @@ void Battle::phaseEnd(BattleContext &ctx)
 void Battle::phaseSettle(BattleContext& ctx)
 {
     std::cout << "settle" << "\n" << std::endl;
-    const uint32_t held = ctx.intent.heldCardID_;
+    const uint32_t held = selectedCardID_;
     //清理拖动
     //if(held == ctx.intent.draggedID_) ctx.intent.draggedID_ = 0;
     //ctx.intent.draggedCentrePos_ = std::nullopt;
@@ -164,8 +164,7 @@ void Battle::phaseSettle(BattleContext& ctx)
             //清理实体
             ctx.entityPool.deleteEntitys(held);
             //清理选中
-            //ctx.intent.heldCardID_ = 0;
-            //通过事件申请清理选中状态？
+            selectedCardID_ = 0;
         }
     }
     
@@ -195,7 +194,7 @@ void Battle::onExit(BattleContext &ctx)
 
 void Battle::onSuspend(BattleContext &ctx)
 {
-    //endDrag(battleCtx);
+    
 }
 
 void Battle::onResume(BattleContext &ctx)
@@ -205,6 +204,24 @@ void Battle::onResume(BattleContext &ctx)
 
 void Battle::tick(BattleContext &ctx)
 {
+    //处理交互(选择实体)
+    if(ctx.intent.pressedThisFrame_){
+        if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID_)){
+            if(e->kind_ == EntityKind::Card){
+                //选中牌
+                selectedCardID_ = selectedCardID_ == e->handle_ ? 0 : e->handle_;
+            }else if(e->kind_ == EntityKind::Player){
+                //选中玩家
+                selectedPlayerID_ = selectedPlayerID_ == e->handle_ ? 0 : e->handle_;
+            }
+        }else{
+            //取消选中，卡牌支持空白清空，玩家不行
+            selectedCardID_ = 0;
+            // selectedPlayerID_ = 0;
+        }
+    }
+    
+
     //模拟流转
     //临时搭建而不是队列
     handlePhase(ctx);
