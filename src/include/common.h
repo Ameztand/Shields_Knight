@@ -22,6 +22,9 @@ struct Position {
     constexpr bool operator!=(const Position& other) const {
         return !(*this == other);
     }
+
+    // Position operator+(Position o) const { return {x + o.x, y + o.y}; }
+    // Position operator-(Position o) const { return {x - o.x, y - o.y}; }
 };
 
 // ========== 区域 ==========

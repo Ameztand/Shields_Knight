@@ -5,6 +5,7 @@
 #include "logic/entity/entityStore.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/battle.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/battleIntent.h"
+#include "logic/stateMachine/gameState/puGameStateLogic/interact.h"
 
 #include <vector>
 
@@ -14,10 +15,11 @@ private:
 
     EntityStore entityPool;
     BattleIntent intent;
+    Interact interact;
     Battle battle;
 
     void handleInput(StateContext& ctx);
-    void updateDragCard(StateContext& ctx);
+    void updateCardLocation(StateContext& ctx);
 
 public:
 

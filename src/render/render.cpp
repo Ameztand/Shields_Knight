@@ -83,61 +83,28 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
                     drawAsset(window, spec, assets_.textureOf((PlayerKind)item.enumSubKind_), item.box_.fitSize(extraScale));
                 }
 
+                //临时边框
+                // sf::RectangleShape shape({ item.box_.width, item.box_.height });
+                // shape.setPosition({ item.box_.left(), item.box_.top() });        // Box 是中心坐标 → 转左上角
+                // shape.setFillColor(sf::Color::Transparent);
+                // shape.setOutlineColor((item.isHeld_) ? sf::Color::Yellow : sf::Color::Red);
+                // shape.setOutlineThickness((item.box_.width+item.box_.height)*0.01f);
+                // window.draw(shape);
+            }
+        }
+        
+        //渲染实体碰撞箱
+        for(const auto& item : renderData.item_[i]){
+            if(item.type_ == ItemType::Entity && item.isHover_){//仅渲染悬停的实体
                 sf::RectangleShape shape({ item.box_.width, item.box_.height });
                 shape.setPosition({ item.box_.left(), item.box_.top() });        // Box 是中心坐标 → 转左上角
                 shape.setFillColor(sf::Color::Transparent);
                 shape.setOutlineColor((item.isHeld_) ? sf::Color::Yellow : sf::Color::Red);
-                shape.setOutlineThickness((item.box_.width+item.box_.height)*0.01f);
+                shape.setOutlineThickness((item.box_.width + item.box_.height)*0.01f);
                 window.draw(shape);
-                
-
-                // //暂时没有渲染实体的配置表
-                // sf::Color Geay = { 160, 160, 160 };
-
-                // sf::RectangleShape shape({ item.box_.fitSize(1.0f).width, item.box_.fitSize(1.0f).height });
-                // shape.setPosition({ item.box_.leftFor(1.0f), item.box_.topFor(1.0f) });   // 中心 → 左上角
-                // sf::RectangleShape shapeBig({ item.box_.fitSize(1.1f).width, item.box_.fitSize(1.1f).height });//硬凑，不用fit.h?
-                // shapeBig.setPosition({ item.box_.leftFor(1.1f), item.box_.topFor(1.1f) });   // 中心 → 左上角
-
-                // sf::RectangleShape shapeBack({ item.box_.fitSize(1.0f).width, item.box_.fitSize(1.0f).height });
-                // shapeBack.setPosition({ (float)(item.box_.leftFor(1.0f) - 10.f), (float)(item.box_.topFor(1.0f)) + 10.f });   // 中心 → 左上角
-                // sf::RectangleShape shapeBigBack({ item.box_.fitSize(1.1f).width, item.box_.fitSize(1.1f).height });//硬凑，不用fit.h?
-                // shapeBigBack.setPosition({ (float)(item.box_.leftFor(1.1f) - 10.f), (float)(item.box_.topFor(1.1f)) + 10.f });   // 中心 → 左上角
-
-                // //放大做临时检测长悬停效果
-                // sf::RectangleShape shapeMaxBack({ item.box_.fitSize(1.5f).width, item.box_.fitSize(1.5f).height });//硬凑，不用fit.h?
-                // shapeMaxBack.setPosition({ (float)(item.box_.leftFor(1.5f) - 5.f), (float)(item.box_.topFor(1.5f)) + 5.f });   // 中心 → 左上角
-
-                // shapeMaxBack.setFillColor(sf::Color::Cyan);
-                // shapeBack.setFillColor(Geay);
-                // shapeBigBack.setFillColor(Geay);
-                // //shapeMax.setFillColor(sf::Color::Cyan);
-
-                // //是否选择
-                // if (item.isHeld_) 
-                // {
-                //     shape.setFillColor(sf::Color::Yellow);//选择
-                //     shapeBig.setFillColor(sf::Color::Yellow);//选择
-                // }
-                // else {
-                //     shape.setFillColor(sf::Color::Red);
-                //     shapeBig.setFillColor(sf::Color::Red);
-                // }
-
-                // //渲染背景
-                // if (item.isLongTimeHover_)window.draw(shapeMaxBack);
-                // if(item.isHover_)window.draw(shapeBigBack);
-                // else window.draw(shapeBack);
-
-                // //渲染实体
-                // if(item.isHover_) window.draw(shapeBig);
-                // else window.draw(shape);
-
-                // //std::cout << item.enumKind_ << " ";
             }
         }
     }
-    //std::cout << std::endl;
 }
 
 void Renderer::drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Rect& area, const Vec2 offset)

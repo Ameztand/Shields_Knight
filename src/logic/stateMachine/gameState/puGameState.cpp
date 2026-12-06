@@ -5,21 +5,11 @@
 #include "logic/contract/battleContext.h"
 #include "logic/intendEvent.h"
 #include "input/msgData.h"
+#include "logic/contract/interactContext.h"
 #include "logic/contract/stateContext.h"
 #include "logic/contract/renderDataItem.h"
 
 // #include "include/config/buttonTable.h"
-
-namespace HitTest{
-    bool contains(const Entity& e, const Position& p)
-    {
-        Vec2 pos{ static_cast<float>(p.x), static_cast<float>(p.y) };
-
-        return pos.x >= e.collisionBox_.left() && pos.x < e.collisionBox_.right()
-            && pos.y >= e.collisionBox_.top() && pos.y < e.collisionBox_.bottom();
-    }
-}
-
 
 namespace HandleInput2 {
     bool EscPop(StateContext& ctx)
@@ -61,33 +51,49 @@ void PuGame::handleInput(StateContext &ctx)
     if(ctx.msgData.Alt == KeySta::Falling) 
     {
         intent.isUpdatePhase_ = true;
-    }
-
-    if(ctx.msgData.MousePos) 
-    {
-        Position mousePos{ ctx.msgData.MousePos->x, ctx.msgData.MousePos->y };//不用再加*提取，前面已经提取过了
-
-        intent.hasMouse_ = true;
-
-        //点击卡片
-        uint32_t hitCardID_ = 0;
-        for(const auto& ety : entityPool.getAllEntitys()){
-            //只获取最上层实体
-            if (HitTest::contains(ety, mousePos)) hitCardID_ = ety.handle_;
-        }
-        intent.hitCardID_ = hitCardID_;
-
-
     }else{
-        intent.hasMouse_ = false;
         intent.isUpdatePhase_ = false;
-        intent.hitCardID_ = 0;
     }
+
+    InteractContext interactCtx{ ctx.msgData, entityPool, ctx.dt };
+    interact.tick(interactCtx);
+    interact.submitBattleIntent(intent);
 }
 
-void PuGame::updateDragCard(StateContext &ctx)
+void PuGame::updateCardLocation(StateContext &ctx)
 {
+    const std::vector<uint32_t>& cards = battle.getCards();
+    if(cards.empty())return;//没有手牌，无需更新//清理句柄？
 
+    const float startX = 184.f;//考虑进配置表
+    const float startY = 1000.f;//考虑进配置表
+    const float offset = 96.f;//考虑进配置表
+    const float riseOffset = 48.f;//考虑进配置表
+    float nowX = startX;
+    
+    //手牌
+    int len = cards.size();
+    for(int i = 0; i < len; i++){
+        if(Entity* e = entityPool.getEntityRef(cards[i])){
+            //因为DraggedID锁定hover为0，只能用RiseCardID
+            //被拖着的牌也要占位，为它空出位置
+            bool hasOffset = interact.getRiseCardID() == cards[i] || e->handle_ == interact.getDraggedID();
+
+            if(hasOffset && i != 0)nowX += riseOffset;//第一张位置都是固定的，不用前置位移
+            e->collisionBox_.pos.x = nowX;
+            e->collisionBox_.pos.y = startY;
+            nowX += offset;
+            if(hasOffset)nowX += riseOffset;//抬高卡牌间距加大
+        }
+    }
+
+    //拖动
+    if (interact.getDraggedID() != 0 && ctx.msgData.MousePos) {
+        if (Entity* e = entityPool.getEntityRef(interact.getDraggedID())) {
+            e->collisionBox_.pos.x = ctx.msgData.MousePos->x - interact.getGrabOffset().x;
+            e->collisionBox_.pos.y = ctx.msgData.MousePos->y - interact.getGrabOffset().y;
+        }
+    }
 }
 
 void PuGame::onEnter(StateContext &ctx)
@@ -127,18 +133,50 @@ void PuGame::tick(StateContext& ctx)
     BattleContext battleCtx{ intent, entityPool };
     battle.tick(battleCtx);
 
-    //更新拖动卡片
-    updateDragCard(ctx);
+    //更新卡片位置
+    updateCardLocation(ctx);
 }
 
 void PuGame::submitRender(LayerOut& out)
 {
     out.enumLayerID_ = (int)getID();
-
-    BattleContext battleCtx{ intent, entityPool };
-    battle.submitRender(battleCtx, out);
-
     out.Background_ = BackgroundHandle::NullBackground;
+
+    //构建渲染顺序
+    std::vector<uint32_t> handles;
+    for(auto& playerHandle : battle.getPlayers())
+    {
+        handles.push_back(playerHandle);
+    }
+    for(auto& cardHandle : battle.getCards())
+    {
+        handles.push_back(cardHandle);
+    }
+
+    //添加实体
+    for (auto& handle : handles)
+    {
+        const Entity* e = entityPool.getEntity(handle);
+        if(!e) continue;
+
+        RenderDataItem item{ (int)(e->kind_), e->collisionBox_ };
+
+        item.enumKind_ = (int)(e->kind_);
+        item.enumSubKind_  = (e->kind_ == EntityKind::Card)? (int)e->cardKind_: (int)e->playerKind_;
+
+        if(e->handle_ == intent.riseCardID_) item.offset_ = {0.f, -80.f};
+
+        item.isHeld_ = (e->handle_ == intent.heldCardID_ || e->handle_ == intent.heldPlayerID_);
+        item.isDragged_ = (e->handle_ == interact.getDraggedID());
+        item.isHover_ = (e->handle_ == intent.hoverID_);
+        item.isLongTimeHover_ = e->isLongHover;
+        item.hp_ = e->hp_;
+        item.shield_ = e->shield_;
+        //item.asset_;
+        out.items_.push_back(item);
+    }
+    //回合数（后续由battle提供）
+    out.bout_ = 0;
 }
 
 GameStateKind PuGame::getID() const
