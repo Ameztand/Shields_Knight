@@ -22,8 +22,7 @@ private:
 
     void renderItem(sf::RenderWindow& window, const RenderData& renderData);
     void renderDebugPanel(sf::RenderWindow& window, const RenderData& renderData);
-
-    void drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Rect& area, const Vec2 offset = Vec2{});
+    
     void drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Box& box, const Vec2 offset = Vec2{});
 
     void onEnter();

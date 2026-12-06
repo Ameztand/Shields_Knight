@@ -7,6 +7,7 @@
 
 #include "include/view/fit.h"
 #include "include/box.h"
+
 #include "logic/contract/renderDataItem.h"
 #include "include/entityKind.h"
 #include "include/cardKind.h"
@@ -17,16 +18,6 @@ namespace {
     // 将 uint32_t 转换为 sf::Color
     sf::Color toColor(uint32_t rgb) {
         return sf::Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
-    }
-
-    const Box rectToBox (const Rect& rect)
-    {
-        return Box( { (float)(rect.pos.x + rect.width / 2), (float)(rect.pos.y + rect.height / 2) }, (float)rect.width, (float)rect.height);
-    }
-
-    const Rect boxToRect (const Box& box)
-    {
-        return { { (int)(box.pos.x - box.width / 2), (int)(box.pos.y - box.height / 2) }, (int)box.width, (int)box.height };
     }
 }
 
@@ -65,22 +56,24 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
         {
             if(item.type_ == ItemType::Button)
             {
+                const float extraScale = item.isLongTimeHover_ ? 1.5f : (item.isHover_ ? 1.1f : 1.0f);
                 const AssetSpec& spec = assetOf((ButtonHandle)item.enumKind_);
-                drawAsset(window, spec, assets_.textureOf((ButtonHandle)item.enumKind_), item.rect_);
+                drawAsset(window, spec, assets_.textureOf((ButtonHandle)item.enumKind_), item.box_.fitSize(extraScale));
 
                 //临时边框
                 if(renderData.debugPanel_)
                 {
-                    sf::RectangleShape shape({ static_cast<float>(item.rect_.width), static_cast<float>(item.rect_.height) });
-                    shape.setPosition({ static_cast<float>(item.rect_.left()), static_cast<float>(item.rect_.top()) });        // Box 是中心坐标 → 转左上角
+                    sf::RectangleShape shape({ static_cast<float>(item.box_.width), static_cast<float>(item.box_.height) });
+                    shape.setPosition({ static_cast<float>(item.box_.left()), static_cast<float>(item.box_.top()) });        // Box 是中心坐标 → 转左上角
                     shape.setFillColor(sf::Color::Transparent);
                     shape.setOutlineColor(sf::Color::Red);
-                    shape.setOutlineThickness((static_cast<float>(item.rect_.width) + static_cast<float>(item.rect_.height))*0.01f);
+                    shape.setOutlineThickness((static_cast<float>(item.box_.width) + static_cast<float>(item.box_.height))*0.01f);
                     window.draw(shape);
                 }
             }
             else if(item.type_ == ItemType::Entity)
             {
+                //渲染耦合了，要在renderData提炼为一个extraScale
                 const float extraScale = item.isLongTimeHover_ ? 1.5f : (item.isHover_ ? 1.1f : 1.0f);
                 if(item.enumKind_ == (int)EntityKind::Card)
                 {
@@ -109,15 +102,15 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
         
         //渲染实体碰撞箱
         for(const auto& item : renderData.item_[i]){
-            if(item.type_ == ItemType::Button&& item.isHover_)
-            {
-                sf::RectangleShape shape({ static_cast<float>(item.rect_.width), static_cast<float>(item.rect_.height) });
-                shape.setPosition({ static_cast<float>(item.rect_.left()), static_cast<float>(item.rect_.top()) });        // Box 是中心坐标 → 转左上角
-                shape.setFillColor(sf::Color::Transparent);
-                shape.setOutlineColor(sf::Color::Red);
-                shape.setOutlineThickness((static_cast<float>(item.rect_.width) + static_cast<float>(item.rect_.height))*0.01f);
-                window.draw(shape);
-            }
+            // if(item.type_ == ItemType::Button&& item.isHover_)
+            // {
+            //     sf::RectangleShape shape({ static_cast<float>(item.box_.width), static_cast<float>(item.box_.height) });
+            //     shape.setPosition({ static_cast<float>(item.box_.left()), static_cast<float>(item.box_.top()) });        // Box 是中心坐标 → 转左上角
+            //     shape.setFillColor(sf::Color::Transparent);
+            //     shape.setOutlineColor(sf::Color::Red);
+            //     shape.setOutlineThickness((static_cast<float>(item.box_.width) + static_cast<float>(item.box_.height))*0.01f);
+            //     window.draw(shape);
+            // }
             if(item.type_ == ItemType::Entity && item.isHover_){//仅渲染悬停的实体
                 sf::RectangleShape shape({ item.box_.width, item.box_.height });
                 shape.setPosition({ item.box_.left(), item.box_.top() });        // Box 是中心坐标 → 转左上角
@@ -153,23 +146,6 @@ void Renderer::renderDebugPanel(sf::RenderWindow &window, const RenderData &rend
     text.setString(line);
     text.setPosition({10.f, 10.f});
     window.draw(text);
-}
-
-void Renderer::drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Rect& area, const Vec2 offset)
-{
-    if (!tex) {// 无美术 / 加载失败
-        sf::RectangleShape shape({ float(area.width), float(area.height) });
-        shape.setPosition({ float(area.pos.x), float(area.pos.y) });
-        shape.setFillColor(toColor(spec.rgb));
-        target.draw(shape);
-        return;
-    }
-    // 有美术 / 加载成功
-    sf::Sprite sprite(*tex);
-    const FitResult res = computeFit(sprite.getLocalBounds().size, area, spec.policy, spec.extraScale);
-    sprite.setScale(res.scale);
-    sprite.setPosition({res.pos.x + offset.x, res.pos.y + offset.y});
-    target.draw(sprite);
 }
 
 void Renderer::drawAsset(sf::RenderTarget &target, const AssetSpec &spec, const sf::Texture *tex, const Box &box, const Vec2 offset)

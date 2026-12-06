@@ -2,7 +2,7 @@
 
 #include <SFML/System/Vector2.hpp>
 
-#include "include/common.h"        // Rect,Vec2
+#include "include/common.h"        // Vec2
 #include "include/box.h"        // Box
 
 // ===== 缩放策略 =====
@@ -46,16 +46,5 @@ inline FitResult computeFitImpl(const sf::Vector2f imgSize, const Vec2 centre,  
 inline FitResult computeFit(const sf::Vector2f imgSize, const Box& targetBox,
                             const FitPolicy policy, const float extraScale = 1.f)
 {
-    return computeFitImpl(imgSize, targetBox.pos, { targetBox.width, targetBox.height }, policy, extraScale);
-}
-
-// Rect：pos 是左上角，先换算成中心
-inline FitResult computeFit(const sf::Vector2f imgSize, const Rect& targetRect,
-                            const FitPolicy policy, const float extraScale = 1.f)
-{
-    const sf::Vector2f size{ static_cast<float>(targetRect.width), static_cast<float>(targetRect.height) };
-    return computeFitImpl(imgSize,
-                          { static_cast<float>(targetRect.pos.x) + size.x * 0.5f,
-                            static_cast<float>(targetRect.pos.y) + size.y * 0.5f },
-                          size, policy, extraScale);
+    return computeFitImpl(imgSize, targetBox.centre, { targetBox.width, targetBox.height }, policy, extraScale);
 }

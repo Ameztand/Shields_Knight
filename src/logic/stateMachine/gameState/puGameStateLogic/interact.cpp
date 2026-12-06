@@ -57,7 +57,7 @@ void Interact::tick(InteractContext &ctx)
                     heldID_ = hit;
                     if (isCard(pool, hit)) {//仅拖动卡牌
                         draggedID_  = hit;
-                        grabOffset_ = mouseVec2 - ctx.entityPool.getEntity(hit)->collisionBox_.pos;
+                        grabOffset_ = mouseVec2 - ctx.entityPool.getEntity(hit)->collisionBox_.centre;
                     }
                 }
 

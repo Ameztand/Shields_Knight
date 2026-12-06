@@ -12,7 +12,7 @@
 
 struct ButtonConfig {
     //不再const
-    Rect area;
+    Box area;
     ButtonHandle handle;
 };
 

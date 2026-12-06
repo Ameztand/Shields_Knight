@@ -1,20 +1,20 @@
 #pragma once
 
-#include "include/common.h"
+#include "include/box.h"
 #include "include/config/designView.h"
 
-inline constexpr Rect nullBackground({0,0}, kDesignW, kDesignH);
-inline constexpr Rect lobbyBackground({0,0}, kDesignW, kDesignH);
+inline constexpr Box nullBackground({kDesignW/2, kDesignH/2}, kDesignW, kDesignH);
+inline constexpr Box lobbyBackground({kDesignW/2, kDesignH/2}, kDesignW, kDesignH);
 
-inline constexpr Rect lobbystartButton({860,700}, 200, 80);
+inline constexpr Box lobbystartButton({ 960, 740}, 200, 80);
 
-inline constexpr Rect selectLeftButton({640,700}, 200, 80);
-inline constexpr Rect selectMiddleButton({860,700}, 200, 80);
-inline constexpr Rect selectRightButton({1080,700}, 200, 80);
+inline constexpr Box selectLeftButton  ({ 740, 740}, 200, 80);
+inline constexpr Box selectMiddleButton({ 960, 740}, 200, 80);
+inline constexpr Box selectRightButton ({1180, 740}, 200, 80);
 
-inline constexpr Rect pauseLeftButton({640,700}, 200, 80);
-inline constexpr Rect pauseMiddleButton({860,700}, 200, 80);
-inline constexpr Rect pauseRightButton({1080,700}, 200, 80);
+inline constexpr Box pauseLeftButton   ({ 740, 740}, 200, 80);
+inline constexpr Box pauseMiddleButton ({ 960, 740}, 200, 80);
+inline constexpr Box pauseRightButton  ({1180, 740}, 200, 80);
 
-inline constexpr Rect puGameTestButton({ 860, 500 }, 200, 80);
-inline constexpr Rect puGameConfirmButton({ 1460, 600 }, 200, 80);
+inline constexpr Box puGameTestButton   ({ 960, 540}, 200, 80);
+inline constexpr Box puGameConfirmButton({1560, 640}, 200, 80);

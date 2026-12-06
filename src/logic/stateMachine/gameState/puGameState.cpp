@@ -82,8 +82,8 @@ void PuGame::updateCardLocation(StateContext &ctx)
             bool hasOffset = interact.getRiseCardID() == cards[i] || e->handle_ == interact.getDraggedID();
 
             if(hasOffset && i != 0)nowX += riseOffset;//第一张位置都是固定的，不用前置位移
-            e->collisionBox_.pos.x = nowX;
-            e->collisionBox_.pos.y = startY;
+            e->collisionBox_.centre.x = nowX;
+            e->collisionBox_.centre.y = startY;
             nowX += offset;
             if(hasOffset)nowX += riseOffset;//抬高卡牌间距加大
         }
@@ -92,8 +92,8 @@ void PuGame::updateCardLocation(StateContext &ctx)
     //拖动
     if (interact.getDraggedID() != 0 && ctx.msgData.MousePos) {
         if (Entity* e = entityPool.getEntityRef(interact.getDraggedID())) {
-            e->collisionBox_.pos.x = ctx.msgData.MousePos->x - interact.getGrabOffset().x;
-            e->collisionBox_.pos.y = ctx.msgData.MousePos->y - interact.getGrabOffset().y;
+            e->collisionBox_.centre.x = ctx.msgData.MousePos->x - interact.getGrabOffset().x;
+            e->collisionBox_.centre.y = ctx.msgData.MousePos->y - interact.getGrabOffset().y;
         }
     }
 }
@@ -161,7 +161,7 @@ void PuGame::submitRender(LayerOut& out)
         const Entity* e = entityPool.getEntity(handle);
         if(!e) continue;
 
-        RenderDataItem item{ (int)(e->kind_), e->collisionBox_ };
+        RenderDataItem item{ ItemType::Entity, (int)(e->kind_), e->collisionBox_ };
 
         item.enumKind_ = (int)(e->kind_);
         item.enumSubKind_  = (e->kind_ == EntityKind::Card)? (int)e->cardKind_: (int)e->playerKind_;
@@ -180,6 +180,9 @@ void PuGame::submitRender(LayerOut& out)
         
         out.items_.push_back(item);
     }
+
+    
+
     //回合数（后续由battle提供）
     out.bout_ = 0;
 }

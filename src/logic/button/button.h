@@ -13,7 +13,7 @@ struct Button{
     bool isLongPress = false;//长按
     bool isLongHover = false;//长悬停
 
-    float hoverThreshold = 0.2f; // 长悬停时间阈值（秒）
+    float hoverThreshold = 1.0f; // 长悬停时间阈值（秒）
     float hoverTime = 0; // 悬停时间（秒）
 
     // 保留默认构造（以防别的地方要空构造）

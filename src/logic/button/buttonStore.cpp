@@ -1,5 +1,13 @@
 #include "buttonStore.h"
 
+namespace HitTest{
+    bool contains(const Box& button, const Position& p)
+    {
+        return p.x >= button.left() && p.x < button.right()
+            && p.y >= button.top() && p.y < button.bottom();
+    }
+}
+
 void ButtonStore::registerButtons(const GameStateKind nowSta){
     size_t sta = (size_t)nowSta;
     auto& vec = buttonList[sta];
@@ -28,7 +36,11 @@ void ButtonStore::tick(const GameStateKind nowSta, const MsgData& msgData, const
     const std::optional<Position>& mouse = msgData.MousePos;
     for (auto& btn : vec) {
         //检查悬停
-        bool tempHoveredSta = mouse && btn.status.area.contains(*mouse);
+        bool tempHoveredSta = false;
+        if(mouse) {
+            tempHoveredSta = HitTest::contains(btn.status.area, *mouse);
+        }
+
         btn.isHovered = tempHoveredSta;
         if(tempHoveredSta){
             btn.hoverTime += dt;

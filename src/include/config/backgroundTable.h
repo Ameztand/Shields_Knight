@@ -11,7 +11,7 @@
 
 struct BackgroundConfig {
     //不再const
-    Rect area;
+    Box area;
     BackgroundHandle handle;
 };
 

@@ -30,8 +30,6 @@ private:
 
 	void delCurButtons();
 	void regCurButtons();
-	//void delCurEntitys();
-	//void regCurEntitys();
 	void replaceSta(StateContext& ctx, std::unique_ptr<IGameState> sta);
 	void pushSta(StateContext& ctx, std::unique_ptr<IGameState> sta);
 	void popSta(StateContext& ctx);

@@ -33,35 +33,21 @@ void Logic::regCurButtons() {
     buttons.registerButtons(stateStack.getStaID());
 }
 
-//void Logic::delCurEntitys() {
-//	entityStore.deleteEntitys(stateStack.getStaID(), EntityID::testEntity);
-//}
-//
-//void Logic::regCurEntitys() {
-//	const auto sta = gameSta.getStaID();
-//	//临时调用
-//	if (sta == IGameState::GameSta::PuGame) entityStore.registerEntitys(sta, EntityID::testEntity);
-//}
-
 void Logic::replaceSta(StateContext& ctx, std::unique_ptr<IGameState> sta) {
 	if(stateStack.getStaID() == GameStateKind::Pause)popSta(ctx);//先退出暂停状态
 
     delCurButtons();
-	//delCurEntitys();
     stateStack.replaceSta(ctx, std::move(sta));
     regCurButtons();
-	//regCurEntitys();
 }
 
 void Logic::pushSta(StateContext& ctx,std::unique_ptr<IGameState> sta) {
     stateStack.pushSta(ctx, std::move(sta));
     regCurButtons();
-	//regCurEntitys();
 }
 
 void Logic::popSta(StateContext& ctx) {
     delCurButtons();
-	//delCurEntitys();
     stateStack.popSta(ctx);
 }
 
@@ -139,7 +125,7 @@ void Logic::updateRenderData(const std::optional<Position>& mousePos, const floa
 
 		//按钮
 		for (const auto& btn : buttons.commitButtons()[static_cast<size_t>(ids[i])]) {
-			RenderDataItem item{ (int)btn.status.handle, btn.status.area };
+			RenderDataItem item{ ItemType::Button, (int)btn.status.handle, btn.status.area };
 			item.isHover_ = btn.isHovered;
 			item.isClicked_ = btn.isClicked;
 			item.isLongTimeHover_ = btn.isLongHover;
