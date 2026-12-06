@@ -96,7 +96,7 @@ void Select::onResume(StateContext& ctx)
 void Select::tick(StateContext& ctx)
 {
     //退出
-    if (HandleInput::EscPop(ctx))return;
+    ctx.intend.replaceLobby = ctx.msgData.Esc == KeySta::Falling;
 
     //轮询判断
     for (const auto& btn : ctx.buttonList) {

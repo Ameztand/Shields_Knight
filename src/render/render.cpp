@@ -30,7 +30,6 @@ namespace {
     }
 }
 
-
 void Renderer::renderSetView(sf::RenderWindow &window, const Screen &screen)
 {
     // ① 按本帧的屏幕事实建相机
@@ -68,6 +67,17 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
             {
                 const AssetSpec& spec = assetOf((ButtonHandle)item.enumKind_);
                 drawAsset(window, spec, assets_.textureOf((ButtonHandle)item.enumKind_), item.rect_);
+
+                //临时边框
+                if(renderData.debugPanel_)
+                {
+                    sf::RectangleShape shape({ static_cast<float>(item.rect_.width), static_cast<float>(item.rect_.height) });
+                    shape.setPosition({ static_cast<float>(item.rect_.left()), static_cast<float>(item.rect_.top()) });        // Box 是中心坐标 → 转左上角
+                    shape.setFillColor(sf::Color::Transparent);
+                    shape.setOutlineColor(sf::Color::Red);
+                    shape.setOutlineThickness((static_cast<float>(item.rect_.width) + static_cast<float>(item.rect_.height))*0.01f);
+                    window.draw(shape);
+                }
             }
             else if(item.type_ == ItemType::Entity)
             {
@@ -84,17 +94,30 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
                 }
 
                 //临时边框
-                // sf::RectangleShape shape({ item.box_.width, item.box_.height });
-                // shape.setPosition({ item.box_.left(), item.box_.top() });        // Box 是中心坐标 → 转左上角
-                // shape.setFillColor(sf::Color::Transparent);
-                // shape.setOutlineColor((item.isHeld_) ? sf::Color::Yellow : sf::Color::Red);
-                // shape.setOutlineThickness((item.box_.width+item.box_.height)*0.01f);
-                // window.draw(shape);
+                if(renderData.debugPanel_)
+                {
+                    sf::RectangleShape shape({ item.box_.width, item.box_.height });
+                    shape.setPosition({ item.box_.left(), item.box_.top() });        // Box 是中心坐标 → 转左上角
+                    shape.setFillColor(sf::Color::Transparent);
+                    shape.setOutlineColor((item.isHeld_) ? sf::Color::Yellow : sf::Color::Red);
+                    shape.setOutlineThickness((item.box_.width+item.box_.height)*0.01f);
+                    window.draw(shape);
+                }
             }
+                
         }
         
         //渲染实体碰撞箱
         for(const auto& item : renderData.item_[i]){
+            if(item.type_ == ItemType::Button&& item.isHover_)
+            {
+                sf::RectangleShape shape({ static_cast<float>(item.rect_.width), static_cast<float>(item.rect_.height) });
+                shape.setPosition({ static_cast<float>(item.rect_.left()), static_cast<float>(item.rect_.top()) });        // Box 是中心坐标 → 转左上角
+                shape.setFillColor(sf::Color::Transparent);
+                shape.setOutlineColor(sf::Color::Red);
+                shape.setOutlineThickness((static_cast<float>(item.rect_.width) + static_cast<float>(item.rect_.height))*0.01f);
+                window.draw(shape);
+            }
             if(item.type_ == ItemType::Entity && item.isHover_){//仅渲染悬停的实体
                 sf::RectangleShape shape({ item.box_.width, item.box_.height });
                 shape.setPosition({ item.box_.left(), item.box_.top() });        // Box 是中心坐标 → 转左上角
@@ -105,6 +128,31 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
             }
         }
     }
+}
+
+void Renderer::renderDebugPanel(sf::RenderWindow &window, const RenderData &renderData)
+{
+    if (!renderData.debugPanel_ || !debugFontOk_) return;
+
+    // u8 字面量永远是 UTF-8，不受 -fexec-charset=GBK 影响，所以中文不会乱码
+    static const char kLabel[] = u8"鼠标坐标：";
+    sf::String line = sf::String::fromUtf8(kLabel, kLabel + sizeof(kLabel) - 1);
+
+    if (renderData.mousePos_) {
+        char buf[64];
+        std::snprintf(buf, sizeof(buf), "(%d, %d)",
+                      renderData.mousePos_->x, renderData.mousePos_->y);
+        line += buf;
+    } else {
+        line += "(out)" ;   // 鼠标在设计区外
+    }
+
+    sf::Text text(debugFont_);
+    text.setCharacterSize(28);
+    text.setFillColor(sf::Color::Black);
+    text.setString(line);
+    text.setPosition({10.f, 10.f});
+    window.draw(text);
 }
 
 void Renderer::drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Rect& area, const Vec2 offset)
@@ -144,6 +192,18 @@ void Renderer::drawAsset(sf::RenderTarget &target, const AssetSpec &spec, const 
 void Renderer::onEnter()
 {
     assets_.loadAll();//加载所有资源，仅在构造函数调用一次
+
+    //临时调试：系统字体。找不到就只画框不画字
+    static const char* kFonts[] = {
+        "C:/Windows/Fonts/msyh.ttc",    // 微软雅黑，带中文
+        "C:/Windows/Fonts/simhei.ttf",
+        "C:/Windows/Fonts/consola.ttf"  // 只含西文，兜底
+    };
+    for (const char* p : kFonts) {
+        if (debugFont_.openFromFile(p)) { debugFontOk_ = true; break; }
+    }
+    if (!debugFontOk_) std::cout << "debug font not found: F1 draws boxes only\n";
+
     std::cout << "SFML 窗口已启动, 按下Eac退出。" << std::endl;
 }
 
@@ -162,5 +222,7 @@ void Renderer::render(sf::RenderWindow& window, const Screen& screen, const Rend
 
     window.clear();//清空上一帧
     renderItem(window, renderData_);
+    renderDebugPanel(window, renderData_);
+
     window.display();//限制帧率？？
 }

@@ -20,10 +20,9 @@ void Logic::onEnter()
 	stateStack.initGameSta(ctx);
 }
 
-void Logic::translateMsg()
+void Logic::translateMsg(const MsgData& out)
 {
-	//data.gameIntend.isEsc = (out.Esc == KeySta::falling);
-	//printf("%d\n", data.getBout());
+	F1_.update(out.F1);
 }
 
 void Logic::delCurButtons() {
@@ -71,14 +70,17 @@ void Logic::changeSta(StateContext& ctx)
 	if (intend.popSta){
 		popSta(ctx);
 	}
+	else if (intend.pushPause) {
+		pushSta(ctx, std::make_unique<Pause>());
+	}
+	else if (intend.replaceLobby) {
+		replaceSta(ctx, std::make_unique<Lobby>());
+	}
 	else if (intend.replaceSelect) {
 		replaceSta(ctx, std::make_unique<Select>());
 	}
 	else if (intend.replacePuGame) {
 		replaceSta(ctx, std::make_unique<PuGame>());
-	}
-	else if (intend.pushPause) {
-		pushSta(ctx, std::make_unique<Pause>());
 	}
 	else if (intend.restartPuGame) {
 		replaceSta(ctx, std::make_unique<PuGame>());
@@ -95,7 +97,7 @@ void Logic::tick(const MsgData& out, const float dt)
 {
 	//获取数据写入黑板（还没写入时间）
 	cacheMsgData = out;
-	translateMsg();//多余？
+	translateMsg(out);
 
 	buttons.tick(stateStack.getStaID(), cacheMsgData, dt);//按钮输入
 
@@ -104,7 +106,7 @@ void Logic::tick(const MsgData& out, const float dt)
 		
 		s->tick(ctx);
 		//换栈前提交数据，或者换栈拖到下一帧？
-		updateRenderData(dt);
+		updateRenderData(ctx.msgData.MousePos, dt);
 	}
 
 	//换栈
@@ -114,11 +116,14 @@ void Logic::tick(const MsgData& out, const float dt)
 	clearIntend(intend);
 }
 
-void Logic::updateRenderData(const float dt)
+void Logic::updateRenderData(const std::optional<Position>& mousePos, const float dt)
 {
 	renderData.state_.clear();
     renderData.item_.clear();
+
 	renderData.Background_ = BackgroundHandle::Null;
+	renderData.debugPanel_ = F1_.get();
+	renderData.mousePos_ = mousePos;
 
 	const auto ids = stateStack.getStaStack();
 	for(size_t i = 0; i < ids.size(); ++i)//从下往上遍历栈

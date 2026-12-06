@@ -3,6 +3,7 @@
 
 //#include "common.h"
 
+#include "debug.h"
 #include "input/msgData.h"
 #include "logic/contract/renderData.h"
 #include "logic/stateMachine/gameStateMachine.h"
@@ -21,8 +22,11 @@ private:
 
 	RenderData renderData;
 
+	//临时调试
+    DoubleBool F1_;
+
 	void onEnter();
-	void translateMsg();
+	void translateMsg(const MsgData& out);
 
 	void delCurButtons();
 	void regCurButtons();
@@ -37,7 +41,7 @@ public:
 
 	void tick(const MsgData& out, const float dt);
 
-	void updateRenderData(const float dt);
+	void updateRenderData(const std::optional<Position>& mousePos, const float dt);
 	RenderData commitRenderData();//不要加const，为什么？
 
 	bool Exit();
