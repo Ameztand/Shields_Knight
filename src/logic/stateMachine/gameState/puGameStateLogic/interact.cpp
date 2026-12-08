@@ -5,21 +5,6 @@
 #include "logic/entity/entityStore.h"
 #include "logic/contract/interactContext.h"
 
-namespace HitTest{
-    bool contains(const Entity& e, const Vec2& p)
-    {
-        return p.x >= e.collisionBox_.left() && p.x < e.collisionBox_.right()
-            && p.y >= e.collisionBox_.top() && p.y < e.collisionBox_.bottom();
-    }
-
-    // bool contains(const Entity& e, const Position& p)
-    // {
-    //     Vec2 pos{ static_cast<float>(p.x), static_cast<float>(p.y) };
-
-    //     return contains(e, pos);
-    // }
-}
-
 bool Interact::isCard(const EntityStore &pool, uint32_t id) const
 {
     const Entity* e = pool.getEntity(id);
@@ -37,7 +22,11 @@ void Interact::tick(InteractContext &ctx)
         const EntityStore& pool = ctx.entityPool;//pool是const
 
         //松手更新状态
-        if (ctx.msgData.MouseL == KeySta::Rising) { draggedID_ = 0; heldID_ = 0; grabOffset_ = {0,0}; }
+        if (ctx.msgData.MouseL == KeySta::Rising) { 
+            heldID_ = 0; 
+            draggedID_ = 0;
+            grabOffset_ = {0,0}; 
+        }
 
         State state = (draggedID_ != 0) ? State::Dragging : State::Normal;
         switch(state){
@@ -47,7 +36,7 @@ void Interact::tick(InteractContext &ctx)
                 uint32_t hit = 0;
                 for(const auto& ety : pool.getAllEntitys()){
                     //只获取最上层实体
-                    if (HitTest::contains(ety, mouseVec2)) hit = ety.handle_;
+                    if (ety.collisionBox_.contains(mouseVec2)) hit = ety.handle_;
                 }
                 hoverID_ = hit;
 

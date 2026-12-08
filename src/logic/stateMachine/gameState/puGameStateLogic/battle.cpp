@@ -219,7 +219,19 @@ void Battle::tick(BattleContext &ctx)
             selectedCardID_ = 0;
             // selectedPlayerID_ = 0;
         }
+    }else{
+        //拖动锁
+        if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID_)){
+            if(e->kind_ == EntityKind::Card){
+                //选中牌
+                selectedCardID_ = e->handle_;
+            }else if(e->kind_ == EntityKind::Player){
+                //选中玩家
+                selectedPlayerID_ = e->handle_;
+            }
+        }
     }
+    
     
 
     //模拟流转

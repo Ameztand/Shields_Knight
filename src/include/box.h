@@ -14,6 +14,10 @@ struct Box{
     constexpr float right()   const { return centre.x + width * 0.5f; }
     constexpr float bottom()  const { return centre.y + height * 0.5f; }
 
+    constexpr bool contains(const Vec2& p) const {
+        return p.x >= left() && p.x < right() && p.y >= top() && p.y < bottom();
+    }
+
     float leftFor(float extraScale) const { return centre.x - width * 0.5f * extraScale; }
     float topFor (float extraScale) const { return centre.y - height * 0.5f * extraScale; }
 
