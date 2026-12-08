@@ -180,6 +180,26 @@ CMake Error: Not a file: .../build/mingw/CMakeFiles/VerifyGlobs.cmake
 
 > 倒序，最新在上。只记"为什么"；"改了什么"见 `VERSION.md` 与 git。
 
+### V0.1.9 — 交互抽离：`Interact` 只持鼠标事实，`Battle` 只持规则与选中
+
+**现象**：`Battle` 同时管三件事 —— 阶段规则、手牌名册、以及"鼠标现在在干什么"（`CursorRefs` 的 held / hover / dragged / anchor / offset）。症状三处同源：① `collisionBox_.pos` 有三个写者（`reflowHandCard` 排位、`applyDragOffset` 加偏移、`submitRender` 的悬停抬高），顺序靠 `tick` 里四行的先后隐式约定，拖动位移每帧被下一行的 reflow 冲掉；② `handleMsg` 直接摸 `msgData` 与 `stateCtx.dt`，`Battle` 五个对外接口都拖着 `StateContext`；③ 拖到一半被删的牌留下悬空句柄。
+
+**判断**：交互状态是**过程量** —— 只在一次交互内有效（按住期间 / 拖动期间 / 悬停期间），既不是权威世界数据，也不该进渲染快照。这补上了方法论 3 缺的第三类：派生 / 权威之外还有"过程量"。过程量归 `Interact`，`Battle` 只保留规则需要的**结果**（选中的是谁）。
+
+**否决**：用事件队列通知"某张牌被删了，快清选中"。理由：事件有送达时机 —— 异步消费时那一帧仍悬空，同步派发等于直接改对方成员；而且只有一个观察者。改用池自查（`getEntity(id) != nullptr`）。句柄可能失效是 `EntityStore` 返回 `nullptr` 的固有成本，Unity 的 `Object == null`、Godot 的 `is_instance_valid` 同款。
+
+**否决**：把"鼠标选中"按**类型**拆成 `heldCardID_` / `heldPlayerID_` 放在交互层。拆错轴 —— 需要同时存在的是"持久选中"与"临时按住"两种**生命周期**，不是"卡"与"玩家"两种类型。结果两个字段互相污染：点玩家把 `heldCardID_` 设成玩家 → `deriveRise` 的候选被占 → 悬停抬升全灭。最终按生命周期拆：`Interact::heldID_`（按下锁、松开清）与 `Battle::selectedCardID_`（跨点击持久）。
+
+**落地**：`Interact::tick` 两态 switch（Normal / Dragging），拖动期不做命中、`hoverID_` 锁死；拖动写**绝对位置**（`mouse - grabOffset`），所以布局每帧全量重排也不打架 —— 布局先写、拖动后覆盖，被拖那张靠 `hasOffset` 把 rise 与 dragged 视作同一几何自动"占位"；`interactContext.h` 收 `{msgData, pool, dt}`；`BattleIntent` 从 7 字段收到 4（3 bool + `heldID_`），`Battle` 五个对外接口去掉 `StateContext`。
+
+**踩坑**：改 `include/` 里的类型语义比改 `src/` 危险一个量级 —— 它被 30+ 文件包含。`Rect` 从"左上角 + int"改成"中心 + float"时构造函数丢了 `constexpr`，`rectTable.h` 的 12 个 `constexpr Rect` 全报 "not a literal type"（编译器救了这一半）；但**配置表坐标还是按左上角写的**，编译器一声不吭 —— 背景中心落在 (0,0)、整个 UI 偏 (-100,-40)。教训：改语义必须连配置数据一起改，编译绿不算过。
+
+**踩坑**：`Rect` 并入 `Box` 后 `RenderDataItem` 只剩一个构造函数（默认 `ItemType::Entity`），按钮被构造成了实体。因为 `enumKind_` 是 `int` 且两种枚举值域重叠（`EntityKind::Card` = 1 与 `ButtonHandle::LobbyStart` = 1），按钮没报错、只是被当成卡 / 玩家画；handle 3~9 的按钮一个分支都不匹配、彻底不渲染。症状："有的按钮错位、有的消失，只有悬停红框位置是对的"。修法：构造函数带 `ItemType` 标签。
+
+**踩坑**：拖动时选中框黄红交替。根因是"按下"被当成了"点击" —— `Interact` 每次 `Falling` 都报 `pressedThisFrame_`，而拖动也从 `Falling` 开始，于是每拖一次 `Battle` 就 toggle 一次选中。临时用"按住期间维持选中"压住；正解是分离 click 与 drag（见 `PLAN`）。
+
+**边界**：click 与 drag 尚未分离 —— 拖动会改选中，且点按钮（非实体）会清空选中，做功能按钮之前必须先解决。手牌每轮 +1。`ButtonPhaseKind` 已有枚举但 `ButtonStore` 仍是一维（按状态），`PuGameActivePhase` 无人使用。
+
 ### V0.1.8 — 接缝换成「层提交陈述」：`LayerOut`、背景分轴、实体接美术
 
 **现象**：V0.1.7 的 `submitRender(StateContext& ctx, vector<RenderDataItem>& out)` 有三处说不清：① `out` 是裸 vector，层只能交条目，交不了帧级标量——背景和回合数无处安放，只能挤进 item 或塞进 ctx；② `ctx` 在渲染路径上只被用来读 `buttonList`，而它按**栈顶**构造，非顶层的层拿到的是错的按钮表；③ 四个状态的 `submitRender` 还在 push 按钮，和 `Logic::updateRenderData` 重复。

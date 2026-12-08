@@ -2,7 +2,9 @@
 
 一个基于 **SFML 3.1 / C++17** 的桌面游戏外壳，用来验证一套最小引擎骨架：
 
-> **输入 → `StateContext` → 状态机 → `RenderData` → 渲染**
+> **输入 → `MsgData` → 状态机 → `LayerOut` → `RenderData` → 渲染**
+>
+> 状态内部分三段：`Interact` 认鼠标、`Battle` 认规则、`PuGame` 负责落笔与投影。
 
 目标不是通用引擎，而是一个**能扛住自己项目**的最小引擎子集。
 
@@ -19,11 +21,19 @@
 
 实体已接美术：卡牌与玩家按种类查表取图（`kAssetCardTable` / `kAssetPlayerTable`），缺图按 `AssetSpec::rgb` 回退纯色。
 
-`battle` 入场发 4 张卡牌，可拖动；悬停时**贴图**放大 1.1 倍、长悬停 1.5 倍（命中框不缩放）。
-画面上叠着红色/黄色碰撞箱边框`render.cpp` 实体分支末尾）。
+**交互**：`Interact` 独占命中 / 悬停 / 按住 / 拖动（两态机 `Normal` / `Dragging`）。拖动写**绝对位置**（`mouse - grabOffset`），松手回位由布局自动完成 —— 布局先排、拖动后覆盖，被拖那张保留槽位。
+`collisionBox_` 的写入收口在 `PuGame::updateCardLocation` 一处。
 
-按下 `Alt` 推进战斗阶段：`Setup → Start → Active → End → Settle`，循环。
-`Setup` 阶段自动发一张牌，`Settle` 阶段结算打出的手牌
+**战斗**：`Battle` 只留阶段机、手牌名册与选中（`selectedCardID_` / `selectedPlayerID_`），不再认识 `MsgData` / `dt`，也不再写坐标。
+`BattleIntent` 是每帧重建的投影，只有 3 个 bool + `heldID_`。
+按下 `Alt` 推进战斗阶段：`Setup → Start → Active → End → Settle`，循环；`Setup` 阶段自动发一张牌，`Settle` 阶段结算选中的手牌。
+
+**几何**：统一为 `Box`（`centre` + float 宽高），`Rect` 已并入；命中判定由 `Box::contains()` 自己提供。
+悬停时**贴图**放大 1.1 倍、长悬停 1.5 倍（命中框不缩放）；选中 / 抬升走 `RenderDataItem::offset_`，不写 `collisionBox_`。
+
+**调试**：`F1` 面板（全局生效）—— 左上角打印鼠标设计坐标，并让按钮与实体的碰撞箱常驻。点按切换、长按显示、松手消失。
+
+**已知缺陷**（详见 `PLAN.md`）：点按与拖动未分离（拖动会翻转选中）；点按钮会清空选中；手牌每轮 +1。
 
 ---
 
@@ -63,58 +73,68 @@ build\mingw\bin\Shields_Knight.exe
 ---
 
 ## 目录
+
 ```
 src/
 ├─ main.cpp                 主循环：poll → Exit 判定 → tick → 提交快照 → render
 ├─ include/                 零依赖区：只依赖标准库与 SFML::System
-│  ├─ common.h              Vec2 / Position / Rect / Epos / Erect
-│  ├─ box.h                 Box（中心 + float 宽高）+ 边界派生 left/top/right/bottom / leftFor/topFor / fitSize
+│  ├─ common.h              Vec2 / Position
+│  ├─ box.h                 Box（centre + float 宽高）+ left/top/right/bottom / leftFor/topFor / fitSize / contains
 │  ├─ gameStateKind.h       状态闭集 ID + kStateCount
-│  ├─ 闭集词表（身份 / 种类）
+│  ├─ 闭集词表（身份 / 种类 / 阶段）
 │  │  ├─ buttonHandle.h     按钮身份：每个具体按钮一个值，资源表与 switch 的键
+│  │  ├─ buttonPhaseKind.h  按钮分组：四状态各 All + PuGameActivePhase（枚举已就位，尚未接线）
 │  │  ├─ backgroundHandle.h 背景身份：Null / NullBackground / LobbyBackground
 │  │  ├─ entityKind.h       实体大类：Null / Card / Player
 │  │  ├─ cardKind.h         卡牌种类：testAOneSkill / testATwoSkill / …
 │  │  └─ playerKind.h       玩家种类：testPlayer / testEnemy
-│  ├─ config/               编译期配置数据
+│  ├─ config/               编译期配置数据（全部 constexpr）
 │  │  ├─ assetTable.h       AssetSpec + 四张资源表（按钮 / 背景 / 卡牌 / 玩家，各按自己的 handle 索引）
-│  │  ├─ backgroundTable.h  BackgroundConfig{Rect, BackgroundHandle} + kBackgroundTable（按 handle 索引）
-│  │  ├─ buttonTable.h      ButtonConfig{Rect, ButtonHandle} + kButtonTable（状态 → 按钮表）
+│  │  ├─ backgroundTable.h  BackgroundConfig{Box, BackgroundHandle} + kBackgroundTable（按 handle 索引）
+│  │  ├─ buttonTable.h      ButtonConfig{Box, ButtonHandle} + kButtonTable（状态 → 按钮表）
 │  │  ├─ colorTable.h       ColorKey → 0xRRGGBB（render 层再转 sf::Color）
 │  │  ├─ designView.h       世界分辨率 1920×1080
-│  │  └─ rectTable.h        所有布局矩形（按钮区 / 背景区）
+│  │  └─ rectTable.h        所有区域常量（按钮区 / 背景区；中心坐标）
 │  ├─ view/                 像素 ↔ 设计坐标
 │  │  ├─ screen.h           Screen：缩放、黑边、toDesign
-│  │  └─ fit.h              缩放策略 Cover / Contain / Stretch；computeFitImpl（float 主实现）+ Box / Rect 两个适配器
+│  │  └─ fit.h              缩放策略 Cover / Contain / Stretch；computeFit(Box)
 │  └─ utils/
 │     └─ time_clock.h       每帧 dt（秒，钳制 0.1s）：帧循环唯一的时间来源
 ├─ input/                   输入层
 │  ├─ msgData.h             KeySta / MsgData / held()：纯数据，不含 SFML
-│  └─ input.h|cpp           Input：五态判定 + 鼠标坐标映射
+│  └─ input.h|cpp           Input：五态判定 + 鼠标坐标映射（出设计区即 nullopt）
 ├─ platform/                窗口层
 │  └─ camera.h|cpp          class Window（文件名待改 window.*；Win32 侧禁输入法）
 ├─ render/                  渲染层：只读 RenderData，不认识 Button / Entity
-│  ├─ render.h|cpp          View/letterbox + 背景一次 + 按层拆 item；drawAsset 有 Rect / Box 两个重载
+│  ├─ render.h|cpp          View/letterbox + 背景一次 + 按层拆 item；drawAsset 只吃 Box
+│  │                        碰撞箱：debugPanel_ 全画，否则只画悬停的那个
 │  └─ assetCache.h|cpp      四组纹理槽，各按 handle 索引；缺图按 AssetSpec.rgb 回退纯色
 └─ logic/                   逻辑层
-   ├─ logic.h|cpp           调度：输入 → 按钮 → 状态机 → 意图结算 → 按层汇合成 RenderData
+   ├─ logic.h|cpp           调度：输入 → F1 → 按钮 → 状态机 → 按层汇合成 RenderData
+   ├─ debug.h               DoubleBool：点按切换 / 长按显示 / 松手消失（F1 用）
    ├─ intendEvent.h         Intend（意图闭集）+ clearIntend
    ├─ button/               按钮：配置 + 运行期态 + 表驱动派生（状态不提交按钮）
-   │  ├─ button.h           Button = ButtonConfig{Rect, ButtonHandle} + 点击/悬停态 + 悬停计时
-   │  └─ buttonStore.h|cpp  ButtonStore：std::array<vector<Button>, kStateCount>；投影由 Logic 按层取
+   │  ├─ button.h           Button = ButtonConfig + 点击 / 悬停态 + 悬停计时
+   │  └─ buttonStore.h|cpp  ButtonStore：std::array<vector<Button>, kStateCount>；只刷新栈顶
    ├─ entity/               Entity（POD，持 Box + CardKind/PlayerKind）+ EntityStore（dense 池，由状态持有）
-   │  └─ entity.h|store     registerEntitys 按 CardKind / PlayerKind 重载；getAllEntitys / getEntityRef
+   │  ├─ entity.h           handle_ / kind_ / collisionBox_（centre）/ 悬停计时 / hp·shield / section·atk
+   │  └─ entityStore.h|cpp  registerEntitys 按 CardKind / PlayerKind 重载；getAllEntitys / getEntity / getEntityRef
    ├─ stateMachine/         GameStateMachine（push/pop/replace/getStateAt）+ IGameState
-   │  └─ gameState/         Lobby / Select / Pause / PuGame
-   │     └─ puGameStateLogic/
-   │        ├─ phase.h      Phase 枚举 + nextPhase（一局内的时间结构）
-   │        └─ battle.h|cpp 战斗规则：Phase 阶段机 + 输入解释（选中 / 拖动 / 悬停）
+   │  └─ gameState/
+   │     ├─ gameState.h|cpp      Lobby / Select / Pause（四回调 + tick + submitRender）
+   │     ├─ puGameState.h|cpp    PuGame：串 tick 顺序 + 手牌布局落点 + 提交投影
+   │     └─ puGameStateLogic/    PuGame 的内部件
+   │        ├─ phase.h           Phase 枚举 + nextPhase（一局内的时间结构）
+   │        ├─ battleIntent.h    每帧投影：3 bool + heldID_（Battle 的唯一输入）
+   │        ├─ interact.h|cpp    交互状态机：命中 / 悬停 / 按住 / 拖动（过程量，不写世界）
+   │        └─ battle.h|cpp      战斗：Phase 阶段机 + 手牌名册 + 选中
    └─ contract/             快照与帧上下文——render 唯一可见的 logic 目录
-      ├─ renderData.h       RenderData（state_ 栈序 + item_ 每层一桶 + Background_ 帧级一条）
-      ├─ renderDataItem.h   RenderDataItem（一条投影：enumKind_ / enumSubKind_ + Box 或 Rect + 标志位）
+      ├─ renderData.h       RenderData（state_ + item_ + Background_ + debugPanel_ / mousePos_）
+      ├─ renderDataItem.h   RenderDataItem（type_ / enumKind_ / enumSubKind_ + 单个 Box + 标志位）
       ├─ layerOut.h         LayerOut（一层的陈述：items_ / Background_ / bout_）
       ├─ stateContext.h     StateContext（帧中段：意图 / dt / 输入 / 按钮）
-      └─ battleContext.h    BattleContext（世界视图：EntityStore）
+      ├─ battleContext.h    BattleContext（Battle 的输入：BattleIntent& + EntityStore&）
+      └─ interactContext.h  InteractContext（Interact 的输入：MsgData& + EntityStore& + dt）
 ```
 
 ---

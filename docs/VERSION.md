@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 一句话 |
 |---|---|---|
+| V0.1.9 | 2026-12-08 | 交互抽离：新建 `Interact`（`interact.h/.cpp` + `interactContext.h`），命中 / 悬停 / 按住 / 拖动全归它，两态机 + 抓取差绝对定位；`Battle` 摘掉 `StateContext`、不再写坐标，只留规则与选中（`selectedCardID_` / `selectedPlayerID_`）；`BattleIntent` 收成 4 字段；`collisionBox_` 写入收口到 `PuGame::updateCardLocation`；`Rect` 并入 `Box`（`centre` + float），`RenderDataItem` 收成单几何；新增 F1 调试面板（`DoubleBool`：点按切换 / 长按显示 / 松手消失） |
 | V0.1.8 | 2026-11-25 | 接缝改 `LayerOut`（状态只陈述、`Logic` 只归档，`submitRender` 不再吃 `StateContext`）；背景独立成 `BackgroundHandle` + `backgroundTable`，`ButtonKind` 退役；实体种类拆 `EntityKind` + `CardKind`/`PlayerKind`，实体接美术（`assetTable` 拆四表）；`fit.h` 主实现改 float 原生，新增 `computeFit(Box)`，渲染路径去掉 int 截断 |
 | V0.1.7 | 2026-11-23 | 渲染快照逐层投影：`RenderData` 改 `state_` + `item_` 按层分桶，`RenderDataItem` 统一 Button/Entity；`ButtonKind` 收窄、新增 `ButtonHandle` 作身份轴，资源表改按 handle 索引；`Box` 搬进 `include/`；`GameStateMachine` 增 `getStateAt` |
 | V0.1.6 | 2026-11-22 | `PuGameData` 退场（字段归 `Battle`，`BattleContext` 收窄为 `EntityStore`）；`EntityKind` 增 `Card`/`Player`；`Entity` 保持 POD + `CollisionBox`（`pos` 为中心）；实体池改 dense（`erase` 删除、弃墓碑、`handle` 全面替换 `id`） |
