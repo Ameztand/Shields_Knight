@@ -14,6 +14,8 @@
 #include "include/playerKind.h"
 //#include "include/config/backgroundTable.h"
 
+#include "include/config/buttonPhaseTable.h"//?还是由logic打包？
+
 namespace {
     // 将 uint32_t 转换为 sf::Color
     sf::Color toColor(uint32_t rgb) {
@@ -57,8 +59,8 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
             if(item.type_ == ItemType::Button)
             {
                 const float extraScale = item.isLongTimeHover_ ? 1.5f : (item.isHover_ ? 1.1f : 1.0f);
-                const AssetSpec& spec = assetOf((ButtonHandle)item.enumKind_);
-                drawAsset(window, spec, assets_.textureOf((ButtonHandle)item.enumKind_), item.box_.fitSize(extraScale));
+                const AssetSpec& spec = assetOf((ButtonHandle)item.enumKind_, item.enabled_);
+                drawAsset(window, spec, assets_.textureOf((ButtonHandle)item.enumKind_, item.enabled_), item.box_.fitSize(extraScale));
 
                 //临时边框
                 if(renderData.debugPanel_)
@@ -148,7 +150,7 @@ void Renderer::renderDebugPanel(sf::RenderWindow &window, const RenderData &rend
     window.draw(text);
 }
 
-void Renderer::drawAsset(sf::RenderTarget &target, const AssetSpec &spec, const sf::Texture *tex, const Box &box, const Vec2 offset)
+void Renderer::drawAsset(sf::RenderTarget& target, const AssetSpec& spec, const sf::Texture* tex, const Box& box, const Vec2 offset)
 {
     if (!tex) {// 无美术 / 加载失败
         sf::RectangleShape shape({ box.width, box.height });

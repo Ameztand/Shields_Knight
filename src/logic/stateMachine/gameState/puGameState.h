@@ -11,6 +11,8 @@
 
 class PuGame :public IGameState {
 private:
+    ButtonPhase buttonPhase_ = ButtonPhase::PuGame;
+
     static constexpr GameStateKind ID = GameStateKind::PuGame;//关键词问题？
 
     EntityStore entityPool;
@@ -32,4 +34,5 @@ public:
     void tick(StateContext& ctx)override;
     void submitRender(LayerOut& out) override;
     GameStateKind getID() const override;
+    ButtonPhase getButtonPhase() const override;
 };

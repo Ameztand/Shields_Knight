@@ -20,13 +20,35 @@ struct AssetSpec {
 };
 
 // 按钮美术资源表
-inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetButtonTable {{
+inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetNormalButtonTable {{
     {}, //Null
     { "./pic/LobbyStartButton.png", FitPolicy::Contain, colorOf(ColorKey::Green), 1.3f },//LobbyStart//1.3仅图像放大
 
-    {}, {}, {}, // SelectLeft, SelectMiddle, SelectRight,
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Green)}, // SelectLeft
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Green)}, // SelectMiddle, 
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Green)}, // SelectRight,
     {}, {}, {}, // PauseResume, PauseRestart, PauseBackLobby,
-    {} // PuGameTest,
+    {}, // PuGameTest, 
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Green)}// PuGameConfirm
+
+    // Null,
+    // LobbyStart, 
+    // SelectLeft, SelectMiddle, SelectRight,
+    // PauseResume, PauseRestart, PauseBackLobby,
+    // PuGameTest,
+}};
+
+// 按钮美术资源表
+inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetGaryButtonTable {{
+    {}, //Null
+    { "./pic/LobbyStartButton.png", FitPolicy::Contain, colorOf(ColorKey::Gray), 1.3f },//LobbyStart//1.3仅图像放大
+
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)}, // SelectLeft
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)}, // SelectMiddle, 
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)}, // SelectRight,
+    {}, {}, {}, // PauseResume, PauseRestart, PauseBackLobby,
+    {}, // PuGameTest, 
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)}// PuGameConfirm
 
     // Null,
     // LobbyStart, 
@@ -60,8 +82,8 @@ inline constexpr std::array<AssetSpec, kPlayerKindCount> kAssetPlayerTable {{
 }};
 
 
-inline const AssetSpec& assetOf(ButtonHandle handle) {
-    return kAssetButtonTable[static_cast<size_t>(handle)];
+inline const AssetSpec& assetOf(ButtonHandle handle , bool enabled) {
+    return enabled ? kAssetNormalButtonTable[static_cast<size_t>(handle)] : kAssetGaryButtonTable[static_cast<size_t>(handle)];
 }
 
 inline const AssetSpec& assetOf(BackgroundHandle handle) {

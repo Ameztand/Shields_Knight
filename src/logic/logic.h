@@ -28,8 +28,8 @@ private:
 	void onEnter();
 	void translateMsg(const MsgData& out);
 
-	void delCurButtons();
-	void regCurButtons();
+	// void delCurButtons();
+	// void regCurButtons();
 	void replaceSta(StateContext& ctx, std::unique_ptr<IGameState> sta);
 	void pushSta(StateContext& ctx, std::unique_ptr<IGameState> sta);
 	void popSta(StateContext& ctx);

@@ -72,6 +72,11 @@ GameStateKind Lobby::getID() const
     return ID;
 }
 
+ButtonPhase Lobby::getButtonPhase() const
+{
+    return buttonPhase_;
+}
+
 void Select::onEnter(StateContext& ctx)
 {
     //buttons.clear();
@@ -121,6 +126,11 @@ void Select::submitRender(LayerOut& out)
 GameStateKind Select::getID() const
 {
     return ID;
+}
+
+ButtonPhase Select::getButtonPhase() const
+{
+    return buttonPhase_;
 }
 
 void Pause::onEnter(StateContext& ctx)
@@ -181,4 +191,9 @@ void Pause::submitRender(LayerOut& out)
 GameStateKind Pause::getID() const
 {
     return ID;
+}
+
+ButtonPhase Pause::getButtonPhase() const
+{
+    return buttonPhase_;
 }

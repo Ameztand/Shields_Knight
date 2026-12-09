@@ -20,6 +20,8 @@ struct RenderDataItem
     Box box_;
     Vec2 offset_ = Vec2{};//仅实体，偏移量，用于渲染时调整位置//后面改为查表
 
+    bool enabled_ = false;//仅按钮
+
     bool isHeld_ = false;//仅实体
     bool isDragged_ = false;//仅实体
     bool isClicked_ = false;//仅按钮

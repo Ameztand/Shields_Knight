@@ -42,7 +42,6 @@ void Interact::tick(InteractContext &ctx)
 
                 //更新拾取/点击选中
                 if (ctx.msgData.MouseL == KeySta::Falling) {        // ← 门在"事件"上
-                    //heldID_ = (hit == heldID_) ? 0 : hit;//点击取消持有
                     heldID_ = hit;
                     if (isCard(pool, hit)) {//仅拖动卡牌
                         draggedID_  = hit;

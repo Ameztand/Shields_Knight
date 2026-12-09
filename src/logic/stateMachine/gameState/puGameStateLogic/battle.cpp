@@ -152,9 +152,7 @@ void Battle::phaseSettle(BattleContext& ctx)
 {
     std::cout << "settle" << "\n" << std::endl;
     const uint32_t held = selectedCardID_;
-    //清理拖动
-    //if(held == ctx.intent.draggedID_) ctx.intent.draggedID_ = 0;
-    //ctx.intent.draggedCentrePos_ = std::nullopt;
+
     //清理手牌引用
     if(const Entity* e = ctx.entityPool.getEntity(held))
     {

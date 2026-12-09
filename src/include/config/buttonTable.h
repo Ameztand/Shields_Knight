@@ -16,13 +16,6 @@ struct ButtonConfig {
     ButtonHandle handle;
 };
 
-struct ButtonStatus{
-
-    ButtonConfig config;
-};
-
-//inline constexpr ButtonConfig lobbystartButton {lobbystartButton, ButtonHandle::LobbyStart};
-
 //配置单状态按钮数组
 inline constexpr std::array<ButtonConfig, 1> kLobbyButtons {{ 
     { lobbystartButton , ButtonHandle::LobbyStart }
@@ -37,8 +30,9 @@ inline constexpr std::array<ButtonConfig, 3> kPauseButtons {{
     { pauseMiddleButton, ButtonHandle::PauseRestart }, 
     { pauseRightButton, ButtonHandle::PauseBackLobby }
 }};
-inline constexpr std::array<ButtonConfig, 1> kPuGameButtons{ {
-    { puGameTestButton, ButtonHandle::PuGameTest }
+inline constexpr std::array<ButtonConfig, 2> kPuGameButtons{ {
+    { puGameTestButton, ButtonHandle::PuGameTest },
+    { puGameConfirmButton, ButtonHandle::PuGameConfirm }
 } };
 
 //按钮矩阵

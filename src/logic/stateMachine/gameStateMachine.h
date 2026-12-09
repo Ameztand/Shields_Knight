@@ -35,5 +35,7 @@ public:
 
     GameStateKind getStaID()const;
 
+    ButtonPhase getStaButtonPhase()const;
+
     void initGameSta(StateContext& ctx);
 };

@@ -19,7 +19,8 @@ void AssetCache::loadAll()
 {
     for (size_t i = 0; i < kButtonHandleCount; ++i)
     {
-        loadInto(buttons_[i], assetOf(static_cast<ButtonHandle>(i)));
+        loadInto(normalButtons_[i], assetOf(static_cast<ButtonHandle>(i), true));
+        loadInto(garyButtons_[i], assetOf(static_cast<ButtonHandle>(i), false));
     }
 
     for (size_t i = 0; i < kBackgroundHandleCount; i++)
@@ -39,9 +40,9 @@ void AssetCache::loadAll()
     
 }
 
-const sf::Texture* AssetCache::textureOf(ButtonHandle handle) const
+const sf::Texture* AssetCache::textureOf(ButtonHandle handle , bool enabled) const
 {
-    return buttons_[static_cast<size_t>(handle)].tex.get();
+    return enabled ? normalButtons_[static_cast<size_t>(handle)].tex.get() : garyButtons_[static_cast<size_t>(handle)].tex.get();
 }
 
 const sf::Texture* AssetCache::textureOf(BackgroundHandle handle) const
@@ -58,3 +59,12 @@ const sf::Texture* AssetCache::textureOf(PlayerKind kind) const
 {
     return players_[static_cast<size_t>(kind)].tex.get();
 }
+
+// void checkButtonTables() {
+//     for (size_t i = 1; i < kButtonHandleCount; ++i)
+//         if (boxOf((ButtonHandle)i).width <= 0.f)
+//             std::cout << "missing button box: handle " << i << "\n";
+//     for (auto& range : kButtonPhaseTable)
+//         for (auto h : range)
+//             if ((size_t)h >= kButtonHandleCount) std::cout << "bad handle in phase table\n";
+// }

@@ -9,6 +9,8 @@
 #include "logic/contract/stateContext.h"
 #include "logic/contract/renderDataItem.h"
 
+//#include "logic/stateMachine/gameState/puGameStateLogic/phase.h"//?
+
 // #include "include/config/buttonTable.h"
 
 namespace HandleInput2 {
@@ -39,24 +41,27 @@ void PuGame::handleInput(StateContext &ctx)
 
     //按钮判断
     for (const auto& btn : ctx.buttonList) {
-        if (!btn.isClicked) continue;
+        //if (!btn.isClicked) continue;
         switch (btn.status.handle) 
         {
-        case ButtonHandle::PuGameTest: intent.isClickTESTButton_ = true; break;
+        case ButtonHandle::PuGameTest: intent.isClickTESTButton_ = btn.isClicked; break;
+        case ButtonHandle::PuGameConfirm: intent.isUpdatePhase_ = btn.isClicked; break;
         default: break;
         }
     }
 
     //更新阶段//临时，后续融入btn.status.handle
-    if(ctx.msgData.Alt == KeySta::Falling) 
-    {
-        intent.isUpdatePhase_ = true;
-    }else{
-        intent.isUpdatePhase_ = false;
-    }
+    // if(ctx.msgData.Alt == KeySta::Falling) 
+    // {
+    //     intent.isUpdatePhase_ = true;
+    // }else{
+    //     intent.isUpdatePhase_ = false;
+    // }
 
+    //临时加入
     InteractContext interactCtx{ ctx.msgData, entityPool, ctx.dt };
     interact.tick(interactCtx);
+
     interact.submitBattleIntent(intent);
 }
 
@@ -135,6 +140,15 @@ void PuGame::tick(StateContext& ctx)
     BattleContext battleCtx{ intent, entityPool };
     battle.tick(battleCtx);
 
+    //更新阶段,按钮可见性
+    const Phase battlePhase = battle.getPhase();
+    if(battlePhase == Phase::Active){//后面换状态机？
+        buttonPhase_ = ButtonPhase::PuGameActivePhase;
+    }else{
+        buttonPhase_ = ButtonPhase::PuGame;
+    }
+
+
     //更新卡片位置
     updateCardLocation(ctx);
 }
@@ -190,4 +204,9 @@ void PuGame::submitRender(LayerOut& out)
 GameStateKind PuGame::getID() const
 {
     return ID;
+}
+
+ButtonPhase PuGame::getButtonPhase() const
+{
+    return buttonPhase_;
 }

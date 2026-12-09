@@ -56,6 +56,8 @@ public:
     void onResume(BattleContext& ctx);
 
     void tick(BattleContext& ctx);
+
+    Phase getPhase() const { return phase_; }
     
     const std::vector<uint32_t>& getCards() const { return cards_; }
     const std::vector<uint32_t>& getPlayers() const { return players_; }
