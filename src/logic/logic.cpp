@@ -15,9 +15,7 @@ struct StateContext;
 
 void Logic::onEnter()
 {
-	buttons.initButtonStore();
-	const std::vector<Button> buttonList = buttons.getButtonListState(stateStack.getStaID(), stateStack.getStaButtonPhase());
-	StateContext ctx{ intend, 0.0f, cacheMsgData, buttonList };  // 有界上下文
+	StateContext ctx{ intend, 0.0f, cacheMsgData };  // 有界上下文
 	stateStack.initGameSta(ctx);
 }
 
@@ -26,39 +24,18 @@ void Logic::translateMsg(const MsgData& out)
 	F1_.update(out.F1);
 }
 
-// void Logic::delCurButtons() {
-//     buttons.deleteButtons(stateStack.getStaID());
-// }
-
-// void Logic::regCurButtons() {
-//     buttons.registerButtons(stateStack.getStaID());
-// }
-
 void Logic::replaceSta(StateContext& ctx, std::unique_ptr<IGameState> sta) {
-	if(stateStack.getStaID() == GameStateKind::Pause)popSta(ctx);//先退出暂停状态
-
-    // delCurButtons();
+	if(stateStack.getStaID() == GameStateKind::Pause)stateStack.popSta(ctx);//先退出暂停状态
     stateStack.replaceSta(ctx, std::move(sta));
-    // regCurButtons();
-}
-
-void Logic::pushSta(StateContext& ctx,std::unique_ptr<IGameState> sta) {
-    stateStack.pushSta(ctx, std::move(sta));
-    // regCurButtons();
-}
-
-void Logic::popSta(StateContext& ctx) {
-    // delCurButtons();
-    stateStack.popSta(ctx);
 }
 
 void Logic::changeSta(StateContext& ctx)
 {
 	if (intend.popSta){
-		popSta(ctx);
+		stateStack.popSta(ctx);
 	}
 	else if (intend.pushPause) {
-		pushSta(ctx, std::make_unique<Pause>());
+		stateStack.pushSta(ctx, std::make_unique<Pause>());
 	}
 	else if (intend.replaceLobby) {
 		replaceSta(ctx, std::make_unique<Lobby>());
@@ -74,9 +51,9 @@ void Logic::changeSta(StateContext& ctx)
 	}
 	else if (intend.backLobby) {
 		while (!(stateStack.empty())) {
-			popSta(ctx);
+			stateStack.popSta(ctx);
 		}
-		pushSta(ctx, std::make_unique<Lobby>());
+		stateStack.pushSta(ctx, std::make_unique<Lobby>());
 	}
 }
 
@@ -86,10 +63,7 @@ void Logic::tick(const MsgData& out, const float dt)
 	cacheMsgData = out;
 	translateMsg(out);
 
-	buttons.tick(stateStack.getStaID(), cacheMsgData, dt);//按钮输入
-
-	const std::vector<Button> buttonList = buttons.getButtonListState(stateStack.getStaID(), stateStack.getStaButtonPhase());
-	StateContext ctx{ intend, dt , cacheMsgData , buttonList };  // 有界上下文
+	StateContext ctx{ intend, dt , cacheMsgData };  // 有界上下文
 	if (auto* s = stateStack.getState()) {   // 空栈保护
 		
 		s->tick(ctx);
@@ -119,22 +93,21 @@ void Logic::updateRenderData(const std::optional<Position>& mousePos, const floa
 		//renderData.item_.emplace_back();      // 先给这一层开一个空桶
 		LayerOut layerOut;
 
-		//实体
+		//实体和按钮
     	if (IGameState* sta = stateStack.getStateAt(i)) sta->submitRender(layerOut);
 
 		//背景
 		if (layerOut.Background_ != BackgroundHandle::Null) renderData.Background_ = layerOut.Background_;
 
 		//按钮
-		const std::vector<ButtonEnabled> buttonList = buttons.getButtonListRender(stateStack.getStaID(), stateStack.getStaButtonPhase());
-		for (const auto& btc : buttonList) {
-			RenderDataItem item{ ItemType::Button, (int)btc.btn.status.handle, btc.btn.status.area };
-			item.enabled_ = btc.enabled;
-			item.isHover_ = btc.btn.isHovered;
-			item.isClicked_ = btc.btn.isClicked;
-			item.isLongTimeHover_ = btc.btn.isLongHover;
-			layerOut.items_.push_back(item);
-		}
+		// for (const auto& btc : buttonList) {
+		// 	RenderDataItem item{ ItemType::Button, (int)btc.btn.status.handle, btc.btn.status.area };
+		// 	item.enabled_ = btc.enabled;
+		// 	item.isHover_ = btc.btn.isHovered;
+		// 	item.isClicked_ = btc.btn.isClicked;
+		// 	item.isLongTimeHover_ = btc.btn.isLongHover;
+		// 	layerOut.items_.push_back(item);
+		// }
 
 		// 归档：两者永远同时 push
     	renderData.state_.push_back(ids[i]);

@@ -68,11 +68,6 @@ GameStateKind GameStateMachine::getStaID()const {
     return (stack.empty()) ? GameStateKind::Null : stack.back()->getID();
 }
 
-ButtonPhase GameStateMachine::getStaButtonPhase() const
-{
-    return (stack.empty()) ? ButtonPhase::Null : stack.back()->getButtonPhase();
-}
-
 void GameStateMachine::initGameSta(StateContext& ctx)
 {
     while (!stack.empty()) {

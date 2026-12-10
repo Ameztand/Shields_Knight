@@ -15,11 +15,9 @@
 class Logic {
 private:
 	Intend intend;
-	ButtonStore buttons;
 	GameStateMachine stateStack;
 	
-	MsgData cacheMsgData;//在这里处理alt/F1等数据？
-
+	MsgData cacheMsgData;
 	RenderData renderData;
 
 	//临时调试
@@ -28,11 +26,8 @@ private:
 	void onEnter();
 	void translateMsg(const MsgData& out);
 
-	// void delCurButtons();
-	// void regCurButtons();
 	void replaceSta(StateContext& ctx, std::unique_ptr<IGameState> sta);
-	void pushSta(StateContext& ctx, std::unique_ptr<IGameState> sta);
-	void popSta(StateContext& ctx);
+
 	void changeSta(StateContext& ctx);
 public:
 	Logic() { onEnter(); }//包含入场onEnter

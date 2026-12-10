@@ -11,7 +11,7 @@ bool Interact::isCard(const EntityStore &pool, uint32_t id) const
     return e && e->kind_ == EntityKind::Card;
 }
 
-void Interact::tick(InteractContext &ctx)
+void Interact::tick(InteractContext &ctx, bool hasButtonHandle)
 {
     if(ctx.msgData.MousePos) 
     {
@@ -22,7 +22,7 @@ void Interact::tick(InteractContext &ctx)
         const EntityStore& pool = ctx.entityPool;//pool是const
 
         //松手更新状态
-        if (ctx.msgData.MouseL == KeySta::Rising) { 
+        if (ctx.msgData.MouseL == KeySta::Rising || hasButtonHandle) { 
             heldID_ = 0; 
             draggedID_ = 0;
             grabOffset_ = {0,0}; 
@@ -32,12 +32,15 @@ void Interact::tick(InteractContext &ctx)
         switch(state){
             case State::Normal:
             {
-                //更新悬停实体
+                //最上层实体
                 uint32_t hit = 0;
-                for(const auto& ety : pool.getAllEntitys()){
-                    //只获取最上层实体
-                    if (ety.collisionBox_.contains(mouseVec2)) hit = ety.handle_;
+                if(!hasButtonHandle){//没有按钮处理，才更新悬停实体
+                    for(const auto& ety : pool.getAllEntitys()){
+                        if (ety.collisionBox_.contains(mouseVec2)) hit = ety.handle_;
+                    }
                 }
+
+                //更新悬停实体
                 hoverID_ = hit;
 
                 //更新拾取/点击选中
@@ -83,12 +86,12 @@ void Interact::tick(InteractContext &ctx)
         }else{
             // 持有优先于悬停
             //由调用者保证e存在？
-            riseCardID_ = isCard(pool, heldID_)  ? heldID_
+            riseCardID_ = isCard(pool, heldID_) && heldID_ != 0 ? heldID_
                         : isCard(pool, hoverID_) ? hoverID_ : 0;
         }               
 
         //更新按下状态
-        pressedThisFrame_ = (ctx.msgData.MouseL == KeySta::Falling);
+        pressedThisFrame_ = !hasButtonHandle && (ctx.msgData.MouseL == KeySta::Falling);
     }else{
         //resetAll
 

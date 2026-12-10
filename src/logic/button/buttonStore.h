@@ -7,8 +7,9 @@
 #include "logic/button/button.h"
 
 
-#include <array>
+//#include <array>
 #include <vector>
+//#include <cstdint>//size_t
 
 struct ButtonEnabled
 {
@@ -19,21 +20,21 @@ struct ButtonEnabled
 
 class ButtonStore{
 private:
-    std::array<std::vector<Button>, kStateCount> buttonList;//全部按钮
+    const ButtonRange table_;
+    std::vector<Button> buttonList;//该状态全部按钮
 
-    void OnEnter();//入场全注册
-
-    void registerButtons(const GameStateKind nowSta);
-    void deleteButtons(const GameStateKind nowSta);//仅保留，不再使用
+    ButtonPhase phase_;//初始值问题，建表...
 
 public:
-    ButtonStore() {OnEnter();}
+    explicit ButtonStore(ButtonRange table, ButtonPhase phase) : table_(table), phase_(phase) {initButtonStore();}
 
-    const std::array<std::vector<Button>, kStateCount>& commitButtons();
-    std::vector<Button> getButtonListState(const GameStateKind nowSta, const ButtonPhase phase) const;
-    std::vector<ButtonEnabled> getButtonListRender(const GameStateKind nowSta, const ButtonPhase phase) const;
+    std::vector<ButtonEnabled> getButtonList() const;
 
-    void tick(const GameStateKind nowSta, const MsgData& msgData, const float dt);
+    //更新按钮状态（包括悬停）
+    //返回点击的被点击按钮句柄
+    ButtonHandle tick(const MsgData& msgData, const float dt);
+
+    void setPhase(ButtonPhase phase){phase_ = phase;}//或者提供updata方法封装逻辑？
 
     void initButtonStore();
 };

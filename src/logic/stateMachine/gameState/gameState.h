@@ -1,7 +1,9 @@
 #pragma once
 
 #include "include/common.h"
+#include "logic/button/buttonStore.h"
 #include "logic/stateMachine/IGameState.h"
+
 
 
 #include <vector>
@@ -9,9 +11,9 @@
 //大厅
 class Lobby :public IGameState {
 private:
-    ButtonPhase buttonPhase_ = ButtonPhase::LobbyAll;
     const GameStateKind ID= GameStateKind::Lobby;
-    //ButtonPtr buttons;
+
+    ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::LobbyAll};
 
 public:
     void onEnter(StateContext& ctx)override;
@@ -21,16 +23,14 @@ public:
     void tick(StateContext& ctx)override;
     void submitRender(LayerOut& out) override;
     GameStateKind getID() const override;
-    ButtonPhase getButtonPhase() const override;
 };
 
 //选择难度
 class Select :public IGameState {
 private:
-    ButtonPhase buttonPhase_ = ButtonPhase::SelectAll;
-
     const GameStateKind ID = GameStateKind::Select;
-    //ButtonPtr buttons;
+
+    ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::SelectAll};
 
 public:
     void onEnter(StateContext& ctx)override;
@@ -40,16 +40,14 @@ public:
     void tick(StateContext& ctx)override;
     void submitRender(LayerOut& out) override;
     GameStateKind getID() const override;
-    ButtonPhase getButtonPhase() const override;
 };
 
 //暂停
 class Pause :public IGameState {
 private:
-    ButtonPhase buttonPhase_ = ButtonPhase::PauseAll;
-
     const GameStateKind ID = GameStateKind::Pause;
-    //ButtonPtr buttons;
+
+    ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::PauseAll};
 
 public:
     void onEnter(StateContext& ctx)override;
@@ -59,7 +57,6 @@ public:
     void tick(StateContext& ctx)override;
     void submitRender(LayerOut& out) override;
     GameStateKind getID() const override;
-    ButtonPhase getButtonPhase() const override;
 };
 
 

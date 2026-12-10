@@ -37,18 +37,18 @@ namespace HandleInput2 {
 
 void PuGame::handleInput(StateContext &ctx)
 {
-    intent = {};//清空意图，避免重复处理
+    intent ={};
 
     //按钮判断
-    for (const auto& btn : ctx.buttonList) {
-        //if (!btn.isClicked) continue;
-        switch (btn.status.handle) 
-        {
-        case ButtonHandle::PuGameTest: intent.isClickTESTButton_ = btn.isClicked; break;
-        case ButtonHandle::PuGameConfirm: intent.isUpdatePhase_ = btn.isClicked; break;
-        default: break;
-        }
-    }
+    // for (const auto& btn : ) {
+    //     //if (!btn.isClicked) continue;
+    //     switch (btn.status.handle) 
+    //     {
+    //     case ButtonHandle::PuGameTest: intent.isClickTESTButton_ = btn.isClicked; break;
+    //     case ButtonHandle::PuGameConfirm: intent.isUpdatePhase_ = btn.isClicked; break;
+    //     default: break;
+    //     }
+    // }
 
     //更新阶段//临时，后续融入btn.status.handle
     // if(ctx.msgData.Alt == KeySta::Falling) 
@@ -58,9 +58,15 @@ void PuGame::handleInput(StateContext &ctx)
     //     intent.isUpdatePhase_ = false;
     // }
 
-    //临时加入
+    ButtonHandle handle = buttonStore.tick(ctx.msgData, ctx.dt);
+    switch (handle) {
+        case ButtonHandle::PuGameTest: intent.isClickTESTButton_ = true; break;
+        case ButtonHandle::PuGameConfirm: intent.isUpdatePhase_ = true; break;
+        default: break;
+    }
+
     InteractContext interactCtx{ ctx.msgData, entityPool, ctx.dt };
-    interact.tick(interactCtx);
+    interact.tick(interactCtx, handle != ButtonHandle::Null);
 
     interact.submitBattleIntent(intent);
 }
@@ -106,7 +112,8 @@ void PuGame::updateCardLocation(StateContext &ctx)
 void PuGame::onEnter(StateContext &ctx)
 {
     entityPool.initEntityStore();
-    //entityPool.registerEntitys(EntityKind::testEntity);
+    //buttonStore.initButtonStore();
+    //BattleIntent intent;
     BattleContext battleCtx{ intent, entityPool };
     battle.onEnter(battleCtx);
 }
@@ -119,12 +126,14 @@ void PuGame::onExit(StateContext& ctx)
 
 void PuGame::onSuspend(StateContext& ctx)
 {
+    //BattleIntent intent;
     BattleContext battleCtx{ intent, entityPool }; 
     battle.onSuspend(battleCtx);
 }
 
 void PuGame::onResume(StateContext& ctx)
 {
+    //BattleIntent intent;
     BattleContext battleCtx{ intent, entityPool }; 
     battle.onResume(battleCtx);
 }
@@ -137,15 +146,16 @@ void PuGame::tick(StateContext& ctx)
     //处理输入
     handleInput(ctx);
 
+    //BattleIntent intent;
     BattleContext battleCtx{ intent, entityPool };
     battle.tick(battleCtx);
 
     //更新阶段,按钮可见性
     const Phase battlePhase = battle.getPhase();
     if(battlePhase == Phase::Active){//后面换状态机？
-        buttonPhase_ = ButtonPhase::PuGameActivePhase;
+        buttonStore.setPhase(ButtonPhase::PuGameActivePhase);
     }else{
-        buttonPhase_ = ButtonPhase::PuGame;
+        buttonStore.setPhase(ButtonPhase::PuGame);
     }
 
 
@@ -158,7 +168,7 @@ void PuGame::submitRender(LayerOut& out)
     out.enumLayerID_ = (int)getID();
     out.Background_ = BackgroundHandle::NullBackground;
 
-    //构建渲染顺序
+    //构建实体渲染顺序
     std::vector<uint32_t> handles;
     for(auto& playerHandle : battle.getPlayers())
     {
@@ -195,7 +205,15 @@ void PuGame::submitRender(LayerOut& out)
         out.items_.push_back(item);
     }
 
-    
+    //添加按钮
+    for (const auto& btc : buttonStore.getButtonList()) {
+        RenderDataItem item{ ItemType::Button, (int)btc.btn.status.handle, btc.btn.status.area };
+        item.enabled_ = btc.enabled;
+        item.isHover_ = btc.btn.isHovered;
+        item.isClicked_ = btc.btn.isClicked;
+        item.isLongTimeHover_ = btc.btn.isLongHover;
+        out.items_.push_back(item);
+    }
 
     //回合数（后续由battle提供）
     out.bout_ = 0;
@@ -204,9 +222,4 @@ void PuGame::submitRender(LayerOut& out)
 GameStateKind PuGame::getID() const
 {
     return ID;
-}
-
-ButtonPhase PuGame::getButtonPhase() const
-{
-    return buttonPhase_;
 }

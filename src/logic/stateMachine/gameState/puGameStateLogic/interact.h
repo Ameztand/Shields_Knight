@@ -24,7 +24,7 @@ private:
 
     bool isCard(const EntityStore& pool, uint32_t id) const;
 public:
-    void tick(InteractContext &ctx);
+    void tick(InteractContext &ctx, bool hasButtonHandle);
     void submitBattleIntent(BattleIntent& out);
 
     uint32_t getDraggedID() { return draggedID_; }

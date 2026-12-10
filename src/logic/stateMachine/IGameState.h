@@ -4,9 +4,6 @@
 
 #include "include/gameStateKind.h"
 #include "logic/contract/layerOut.h"
-#include "include/buttonPhase.h"
-//#include "logic/contract/renderDataPu.h"
-//#include "logic/contract/stateContext.h"//临时引用
 
 struct StateContext;
 
@@ -24,5 +21,4 @@ public:
     virtual void submitRender(LayerOut& out) = 0;
 
     virtual GameStateKind getID() const = 0;
-    virtual ButtonPhase getButtonPhase() const = 0;
 };
