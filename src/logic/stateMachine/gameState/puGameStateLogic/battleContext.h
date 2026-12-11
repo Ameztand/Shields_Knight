@@ -1,10 +1,10 @@
 #pragma once
 
 class EntityStore;
-struct BattleIntent;
+struct InteractIntent;
 
 
 struct BattleContext {
-    BattleIntent& intent;
+    InteractIntent& intent;
     EntityStore& entityPool;//允许修改？还是const引用？
  };

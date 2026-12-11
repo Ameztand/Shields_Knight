@@ -5,7 +5,7 @@
 #include "logic/button/buttonStore.h"
 #include "logic/stateMachine/IGameState.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/battle.h"
-#include "logic/stateMachine/gameState/puGameStateLogic/battleIntent.h"
+#include "logic/stateMachine/gameState/puGameStateLogic/interactIntent.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/interact.h"
 
 
@@ -17,12 +17,12 @@ private:
 
     EntityStore entityPool;
     ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::PuGame};
-    //BattleIntent intent;
     Interact interact;
+    InteractIntent intent;
     Battle battle;
 
     void handleInput(StateContext& ctx, InteractResult& out);//会更新悬停所以不带const
-    BattleIntent handleIntent(const InteractResult& ctx);
+    InteractIntent handleIntent(const InteractResult& ctx);
     void updateCardLocation(InteractResult& ctx);
 
 public:

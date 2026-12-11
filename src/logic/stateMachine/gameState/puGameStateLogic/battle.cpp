@@ -4,14 +4,14 @@
 #include <cmath>
 #include <algorithm>//upper_bound, find
 
-#include "logic/contract/battleContext.h"
+#include "battleContext.h"
 
 #include "logic/entity/entityStore.h"
 #include "logic/button/button.h"
 #include "input/msgData.h"
 
 #include "logic/stateMachine/gameState/puGameStateLogic/phase.h"//?
-#include "logic/stateMachine/gameState/puGameStateLogic/battleIntent.h"
+#include "logic/stateMachine/gameState/puGameStateLogic/interactIntent.h"
 
 
 void Battle::addCard(BattleContext &ctx, uint32_t id)
@@ -220,19 +220,19 @@ void Battle::tick(BattleContext &ctx)
             selectedPlayerID_ = 0;
         }
     }
-    // 拖动只应影响位置，选中只由 click 决定
-    // if(ctx.intent.dragg){
-    //     //拖动选中牌或玩家
-    //     if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID)){
-    //         if(e->kind_ == EntityKind::Card){
-    //             //选中牌
-    //             selectedCardID_ = e->handle_;
-    //         }else if(e->kind_ == EntityKind::Player){
-    //             //选中玩家
-    //             selectedPlayerID_ = e->handle_;
-    //         }
-    //     }
-    // }
+    //拖动只应影响位置，选中只由 click 决定？
+    if(ctx.intent.drag){
+        //拖动选中牌或玩家
+        if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID)){
+            if(e->kind_ == EntityKind::Card){
+                //选中牌
+                selectedCardID_ = e->handle_;
+            }else if(e->kind_ == EntityKind::Player){
+                //选中玩家
+                selectedPlayerID_ = e->handle_;
+            }
+        }
+    }
     
     
 
