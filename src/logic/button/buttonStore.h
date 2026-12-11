@@ -9,6 +9,7 @@
 
 //#include <array>
 #include <vector>
+#include <set>
 //#include <cstdint>//size_t
 
 struct ButtonEnabled
@@ -25,16 +26,22 @@ private:
 
     ButtonPhase phase_;//初始值问题，建表...
 
+    //建立按钮和phase的enabled哈希表？
+    std::set<ButtonHandle> enabledMap_;//每次更新phase_时，更新enabledMap_
+
 public:
-    explicit ButtonStore(ButtonRange table, ButtonPhase phase) : table_(table), phase_(phase) {initButtonStore();}
+    explicit ButtonStore(ButtonRange table, ButtonPhase phase) : table_(table) { initButtonStore(); setPhase(phase); }
 
     std::vector<ButtonEnabled> getButtonList() const;
 
     //更新按钮状态（包括悬停）
     //返回点击的被点击按钮句柄
     ButtonHandle tick(const MsgData& msgData, const float dt);
+    void clearButtonAllHover();
+    void clearButtonHover(Button& btn);//不推荐
 
-    void setPhase(ButtonPhase phase){phase_ = phase;}//或者提供updata方法封装逻辑？
+    void setPhase(ButtonPhase phase);
+    bool isEnabled(ButtonHandle handle) const{ return enabledMap_.find(handle) != enabledMap_.end(); }
 
     void initButtonStore();
 };

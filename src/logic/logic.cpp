@@ -120,7 +120,7 @@ void Logic::updateRenderData(const std::optional<Position>& mousePos, const floa
 // 1. 状态产出：只能 push_back 自己负责的条目，不读别人的
 // 2. Logic 汇合：把多个生产者合成一帧 + 排序，不加工任何条目
 // 3. Render 消费：只按字段拆包，从不回头问"这是谁"
-RenderData Logic::commitRenderData()
+RenderData Logic::commitRenderData() const
 {
     return renderData;
 }

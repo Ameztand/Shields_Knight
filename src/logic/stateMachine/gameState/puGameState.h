@@ -17,12 +17,13 @@ private:
 
     EntityStore entityPool;
     ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::PuGame};
-    BattleIntent intent;
+    //BattleIntent intent;
     Interact interact;
     Battle battle;
 
-    void handleInput(StateContext& ctx);
-    void updateCardLocation(StateContext& ctx);
+    void handleInput(StateContext& ctx, InteractResult& out);//会更新悬停所以不带const
+    BattleIntent handleIntent(const InteractResult& ctx);
+    void updateCardLocation(InteractResult& ctx);
 
 public:
     void onEnter(StateContext& ctx)override;
@@ -30,6 +31,6 @@ public:
     void onSuspend(StateContext& ctx) override;
     void onResume(StateContext& ctx) override;
     void tick(StateContext& ctx)override;
-    void submitRender(LayerOut& out) override;
+    void submitRender(LayerOut& out) override;//专门设计一个submitRenderResult？
     GameStateKind getID() const override;
 };

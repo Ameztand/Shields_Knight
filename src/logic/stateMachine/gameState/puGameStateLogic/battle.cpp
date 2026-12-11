@@ -203,7 +203,8 @@ void Battle::onResume(BattleContext &ctx)
 void Battle::tick(BattleContext &ctx)
 {
     //处理交互(选择实体)
-    if(ctx.intent.pressedThisFrame_){
+    //后面在修改，或者废弃拖动
+    if(ctx.intent.accountInteract_){
         if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID_)){
             if(e->kind_ == EntityKind::Card){
                 //选中牌

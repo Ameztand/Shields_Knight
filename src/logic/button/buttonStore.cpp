@@ -16,14 +16,15 @@ std::vector<ButtonEnabled> ButtonStore::getButtonList() const
 
 ButtonHandle ButtonStore::tick(const MsgData& msgData, const float dt){
     ButtonHandle res = ButtonHandle::Null;
+    
     const std::optional<Position>& mouse = msgData.MousePos;
+    Vec2 mouseVec2 = {0,0};
+    if(mouse) mouseVec2 = { static_cast<float>((*mouse).x), static_cast<float>((*mouse).y) };
+
+    //遍历更新所有按钮
     for (auto& btn : buttonList) {
-        //灰色不启用（后续改哈希？）
-        bool enabled = false;
-        for(auto& phase : kButtonPhaseTable[(size_t)phase_]){
-            if(phase.handle == btn.status.handle) enabled = phase.enabled;
-        }
-        if(!enabled)
+        //灰色不启用
+        if(!isEnabled(btn.status.handle))
         {
             btn.isHovered = false;
             btn.isLongHover = false;
@@ -32,14 +33,8 @@ ButtonHandle ButtonStore::tick(const MsgData& msgData, const float dt){
         }
 
         //检查悬停
-        bool tempHoveredSta = false;
-        if(mouse) {
-            Vec2 mouseVec2{ static_cast<float>((*mouse).x), static_cast<float>((*mouse).y) };
-            tempHoveredSta = btn.status.area.contains(mouseVec2);
-        }
-
-        btn.isHovered = tempHoveredSta;
-        if(tempHoveredSta){
+        btn.isHovered = btn.status.area.contains(mouseVec2);
+        if(btn.isHovered){
             btn.hoverTime += dt;
             btn.isLongHover = (btn.hoverTime > btn.hoverThreshold);
         }else{
@@ -53,6 +48,34 @@ ButtonHandle ButtonStore::tick(const MsgData& msgData, const float dt){
     }
 
     return res;
+}
+
+void ButtonStore::clearButtonAllHover()
+{
+    for(auto& btn : buttonList){
+        btn.isHovered = false;
+        btn.isLongHover = false;
+        btn.hoverTime = 0;
+    }
+}
+
+void ButtonStore::clearButtonHover(Button& btn)
+{
+    //不检查是否启用，是否存在
+    btn.isHovered = false;
+    btn.isLongHover = false;
+    btn.hoverTime = 0;
+}
+
+void ButtonStore::setPhase(ButtonPhase phase)
+{
+    phase_ = phase;
+    enabledMap_.clear();
+    for(auto& btn : buttonList){
+        for(auto& phase : kButtonPhaseTable[(size_t)phase]){
+            if(phase.handle == btn.status.handle) enabledMap_.insert(phase.handle);
+        }
+    }
 }
 
 void ButtonStore::initButtonStore()

@@ -35,7 +35,7 @@ public:
 	void tick(const MsgData& out, const float dt);
 
 	void updateRenderData(const std::optional<Position>& mousePos, const float dt);
-	RenderData commitRenderData();//不要加const，为什么？
+	RenderData commitRenderData() const;
 
 	bool Exit();
 

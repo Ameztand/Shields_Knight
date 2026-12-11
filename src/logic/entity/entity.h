@@ -24,7 +24,6 @@ struct Entity {
     Box collisionBox_; // 碰撞箱是【派生的】，不存储其他
 
     //悬停
-    //bool   isHovered = false;   // 派生：每帧由 updateHover 全量重算
     bool   isLongHover = false; // 派生
     double hoverTime = 0.0;     // 悬停计时用
     //挪成配置常量 kLongHoveeSec？
