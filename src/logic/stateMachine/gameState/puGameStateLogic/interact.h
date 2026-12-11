@@ -19,6 +19,7 @@ struct InteractResult {
     bool isDragging = false;//是否正在拖动实体
     Vec2 mouseVec2 = {0,0};//鼠标位置(计算拖动要用)
     Vec2 grabOffset  = {0,0};
+    float dragDistanceSq = 0.0f;//拖动距离
 
     bool accountInteract = false;//是否结算交互
 };
@@ -32,13 +33,22 @@ private:
 
     bool isDragging_ = false;//是否正在拖动实体
     Vec2 mouseVec2_ = {0,0};//鼠标位置(计算拖动要用)
+    Vec2 clickStart_ = {0,0};//点击开始的位置
+    Vec2 dragStart_ = {0,0};//拖动开始的位置
+    Vec2 dragOffset_ = {0,0};//拖动差
     Vec2 grabOffset_  = {0,0};//抓取差，在抓取那一刻计算实体中心和鼠标位置的差值
 
     bool accountInteract_ = false;//是否结算交互
 
     bool isCard(const EntityStore& pool, uint32_t id) const;
+
+    void clearEntityState(InteractContext &ctx);
+    void accountDrag(InteractContext &ctx);
+    void updateHoverAndPick(InteractContext &ctx);
 public:
     void tick(InteractContext &ctx);
+
+    void focusLost(InteractContext &ctx);
 
     InteractResult getResult() const;
 };

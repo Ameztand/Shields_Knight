@@ -45,19 +45,34 @@ void PuGame::handleInput(StateContext &ctx, InteractResult &out)
 
 BattleIntent PuGame::handleIntent(const InteractResult &ctx)
 {
+    // std::cout << "rel=" << ctx.accountInteract << " d2=" << ctx.dragDistanceSq
+    //       << " held=" << ctx.heldID << std::endl;
+
     BattleIntent intent;
 
     //处理按钮点击
     switch(ctx.buttonHandle)
     {
-        case ButtonHandle::PuGameTest: intent.isClickTESTButton_ = true; break;
-        case ButtonHandle::PuGameConfirm: intent.isUpdatePhase_ = true; break;
+        case ButtonHandle::PuGameTest: intent.isClickTESTButton = true; break;
+        case ButtonHandle::PuGameConfirm: intent.isUpdatePhase = true; break;
         default: break;
     }
 
     //处理持有
-    intent.heldID_ = ctx.heldID;
-    intent.accountInteract_ = ctx.accountInteract;
+    intent.heldID = ctx.heldID;
+    
+    //当前为拖动/点击状态
+    if(ctx.dragDistanceSq > 36.f){//进配置表？
+        intent.dragg = true;
+        intent.click = false;
+    }
+    else if(ctx.accountInteract){
+        intent.dragg = false;
+        intent.click = true;
+    }else{
+        intent.dragg = false;
+        intent.click = false;
+    }
 
     return intent;
 }
@@ -126,6 +141,10 @@ void PuGame::onSuspend(StateContext& ctx)
 
 void PuGame::onResume(StateContext& ctx)
 {
+    //清理拖动
+    InteractContext interactCtx{ ctx.msgData, entityPool, buttonStore, ctx.dt };
+    interact.focusLost(interactCtx);
+
     BattleIntent intent;
     BattleContext battleCtx{ intent, entityPool }; 
     battle.onResume(battleCtx);
@@ -195,7 +214,7 @@ void PuGame::submitRender(LayerOut& out)
         item.isDragged_ = (e->handle_ == interactResult.heldID && interactResult.isDragging);
         item.isHover_ = (e->handle_ == interactResult.hoverID);
 
-        item.isLongTimeHover_ = e->isLongHover;
+        item.isLongTimeHover_ = e->isLongHover;//长悬停，被抬高过滤？
         item.hp_ = e->hp_;
         item.shield_ = e->shield_;
         

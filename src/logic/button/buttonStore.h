@@ -29,6 +29,8 @@ private:
     //建立按钮和phase的enabled哈希表？
     std::set<ButtonHandle> enabledMap_;//每次更新phase_时，更新enabledMap_
 
+    ButtonHandle updateHoverAndClick(const MsgData& msgData, const float dt);
+
 public:
     explicit ButtonStore(ButtonRange table, ButtonPhase phase) : table_(table) { initButtonStore(); setPhase(phase); }
 

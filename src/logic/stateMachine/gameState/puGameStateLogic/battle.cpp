@@ -109,7 +109,7 @@ void Battle::phaseStart(BattleContext &ctx)
 void Battle::phaseActive(BattleContext &ctx)
 {
         //按钮判断
-    if(ctx.intent.isClickTESTButton_){
+    if(ctx.intent.isClickTESTButton){
         //std::cout << "dt = " << stateCtx.dt << "\n" << "now phase = " << (int)(getPhase()) << std::endl;
         std::cout << "EntityHandles:\n[ " ;
         int cnt = 0;
@@ -136,7 +136,7 @@ void Battle::phaseActive(BattleContext &ctx)
         std::cout << "]" << std::endl;
     }
 
-    if(ctx.intent.isUpdatePhase_) 
+    if(ctx.intent.isUpdatePhase) 
     {
         updatePhase();
     }
@@ -204,32 +204,35 @@ void Battle::tick(BattleContext &ctx)
 {
     //处理交互(选择实体)
     //后面在修改，或者废弃拖动
-    if(ctx.intent.accountInteract_){
-        if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID_)){
+    if(ctx.intent.click){
+        //点击选中牌或玩家
+        if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID)){
             if(e->kind_ == EntityKind::Card){
                 //选中牌
-                selectedCardID_ = selectedCardID_ == e->handle_ ? 0 : e->handle_;
+                selectedCardID_ = (selectedCardID_ == e->handle_) ? 0 : e->handle_;
             }else if(e->kind_ == EntityKind::Player){
                 //选中玩家
-                selectedPlayerID_ = selectedPlayerID_ == e->handle_ ? 0 : e->handle_;
+                selectedPlayerID_ = (selectedPlayerID_ == e->handle_) ? 0 : e->handle_;
             }
         }else{
-            //取消选中，卡牌支持空白清空，玩家不行
+            //选中空白
             selectedCardID_ = 0;
-            // selectedPlayerID_ = 0;
-        }
-    }else{
-        //拖动锁
-        if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID_)){
-            if(e->kind_ == EntityKind::Card){
-                //选中牌
-                selectedCardID_ = e->handle_;
-            }else if(e->kind_ == EntityKind::Player){
-                //选中玩家
-                selectedPlayerID_ = e->handle_;
-            }
+            selectedPlayerID_ = 0;
         }
     }
+    // 拖动只应影响位置，选中只由 click 决定
+    // if(ctx.intent.dragg){
+    //     //拖动选中牌或玩家
+    //     if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID)){
+    //         if(e->kind_ == EntityKind::Card){
+    //             //选中牌
+    //             selectedCardID_ = e->handle_;
+    //         }else if(e->kind_ == EntityKind::Player){
+    //             //选中玩家
+    //             selectedPlayerID_ = e->handle_;
+    //         }
+    //     }
+    // }
     
     
 

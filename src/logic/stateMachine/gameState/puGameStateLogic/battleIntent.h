@@ -4,9 +4,10 @@
 #include "include/common.h"
 
 struct BattleIntent {
-    bool isClickTESTButton_ = false;
-    bool isUpdatePhase_ = false;
+    bool isClickTESTButton = false;
+    bool isUpdatePhase = false;
 
-    bool accountInteract_ = false;//鼠标下降沿
-    uint32_t heldID_ = 0;//鼠标按下那一帧持有的id，松手就归零
+    bool click = false;
+    bool dragg = false;
+    uint32_t heldID = 0;//鼠标按下那一帧持有的id，松手就归零
 };
