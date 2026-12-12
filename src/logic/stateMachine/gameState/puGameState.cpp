@@ -1,7 +1,6 @@
 #include "puGameState.h"
 
 #include <iostream>
-#include "logic/button/button.h"
 
 #include "logic/intendEvent.h"
 #include "input/msgData.h"
@@ -42,28 +41,43 @@ void PuGame::handleInput(StateContext &ctx, InteractResult &out)
 
 InteractIntent PuGame::handleIntent(const InteractResult &ctx)
 {
-    // std::cout << "rel=" << ctx.accountInteract << " d2=" << ctx.dragDistanceSq
-    //       << " held=" << ctx.heldID << std::endl;
     InteractIntent in;
 
     //处理按钮点击
-    switch(ctx.buttonHandle)
+    switch(ctx.clickButtonHandle)
     {
         case ButtonHandle::PuGameTest: in.isClickTESTButton = true; break;
         case ButtonHandle::PuGameConfirm: in.isUpdatePhase = true; break;
         default: break;
     }
 
-    //产出瞬间意图
+    //处理结算事件
     if(ctx.accountInteract) {
-        in.heldID = ctx.heldID;//处理持有
-        //当前为拖动/点击状态
-        if(ctx.dragDistanceSq > 36.f){//进配置表？
-            in.drag = true;
+        // std::cout << "rel=" << ctx.accountInteract << " d2=" << ctx.dragDistanceSq
+        //       << " held=" << ctx.heldID << std::endl;
+        //处理按钮点击
+        //为什么不能下降沿处理
+        // switch(ctx.buttonHandle)
+        // {
+        //     case ButtonHandle::PuGameTest: in.isClickTESTButton = true; break;
+        //     case ButtonHandle::PuGameConfirm: in.isUpdatePhase = true; break;
+        //     default: break;
+        // }
+        
+        //按钮没有点击，才处理实体
+        if(ctx.heldButtonHandle == ButtonHandle::Null)
+        {
+            //处理持有
+            in.heldID = ctx.heldEntityID;//处理持有
+            //当前为拖动/点击状态
+            if(ctx.dragDistanceSq > 36.f){//进配置表？
+                in.drag = true;
+            }
+            else {
+                in.click = true;
+            }
         }
-        else {
-            in.click = true;
-        }
+        
     }
     return in;
 }
@@ -81,7 +95,7 @@ void PuGame::updateCardLocation(InteractResult &ctx)
 
     //先计算需要被间距加大的牌的id
     uint32_t riseID = battle.getSelectedCardID();
-    if(riseID == 0) riseID = ctx.hoverID;//如果没有选中的牌，就用悬停的牌（拖拽中拖拽ID=悬停ID）
+    if(riseID == 0) riseID = ctx.hoverEntityID;//如果没有选中的牌，就用悬停的牌（拖拽中拖拽ID=悬停ID）
     
     //手牌位置更新
     int len = cards.size();
@@ -91,8 +105,8 @@ void PuGame::updateCardLocation(InteractResult &ctx)
             bool hasOffset = riseID == cards[i];
 
             if(hasOffset && i != 0)nowX += riseOffset;//第一张位置都是固定的，不用前置位移
-            e->collisionBox_.centre.x = nowX;
-            e->collisionBox_.centre.y = startY;
+            e->status_.box.centre.x = nowX;
+            e->status_.box.centre.y = startY;
             nowX += offset;
             if(hasOffset)nowX += riseOffset;//抬高卡牌间距加大
         }
@@ -100,11 +114,10 @@ void PuGame::updateCardLocation(InteractResult &ctx)
 
     //拖动中的牌位置更新
     //或者接受StateContext的msgData.MousePos?
-    if (ctx.press && ctx.heldID != 0) {
-        if (Entity* e = entityPool.getEntityRef(ctx.heldID)) {
-            if(e->kind_ == EntityKind::Card) {
-                e->collisionBox_.centre.x = ctx.mouseVec2.x - ctx.grabOffset.x;
-                e->collisionBox_.centre.y = ctx.mouseVec2.y - ctx.grabOffset.y;
+    if (ctx.isPress && ctx.heldEntityID != 0) {
+        if (Entity* e = entityPool.getEntityRef(ctx.heldEntityID)) {
+            if(e->status_.kind == EntityKind::Card) {
+                e->status_.box.centre = ctx.mouseVec2 - ctx.grabOffset;
             }
         }
     }
@@ -190,22 +203,22 @@ void PuGame::submitRender(LayerOut& out)
         const Entity* e = entityPool.getEntity(handle);
         if(!e) continue;
 
-        RenderDataItem item{ ItemType::Entity, (int)(e->kind_), e->collisionBox_ };
+        RenderDataItem item{ ItemType::Entity, (int)(e->status_.kind), e->status_.box };
 
-        item.enumKind_ = (int)(e->kind_);
-        item.enumSubKind_  = (e->kind_ == EntityKind::Card)? (int)e->cardKind_: (int)e->playerKind_;
+        item.enumKind_ = (int)(e->status_.kind);
+        item.enumSubKind_  = (e->status_.kind == EntityKind::Card)? (int)e->status_.cardKind: (int)e->status_.playerKind;
 
         //先计算需要被抬升的牌的id
         uint32_t riseID = battle.getSelectedCardID();
-        if(riseID == 0) riseID = interactResult.hoverID;
-        if(e->handle_ == riseID) item.offset_ = {0.f, -80.f};
+        if(riseID == 0) riseID = interactResult.hoverEntityID;
+        if(e->status_.handle == riseID) item.offset_ = {0.f, -80.f};
 
         //后续由interact提供结构体？
-        item.isHeld_ = (e->handle_ == battle.getSelectedCardID() || e->handle_ == battle.getSelectedPlayerID());
-        item.isDragged_ = (e->handle_ == interactResult.heldID && intent.drag);
-        item.isHover_ = (e->handle_ == interactResult.hoverID);
+        item.isHeld_ = (e->status_.handle == battle.getSelectedCardID() || e->status_.handle == battle.getSelectedPlayerID());
+        item.isDragged_ = (e->status_.handle == interactResult.heldEntityID && intent.drag);
+        item.isHover_ = (e->status_.handle == interactResult.hoverEntityID);
 
-        item.isLongTimeHover_ = e->isLongHover;//长悬停，被抬高过滤？
+        item.isLongTimeHover_ = (e->status_.handle == interactResult.hoverEntityID && interactResult.isLongHover);//长悬停，被抬高过滤？
         item.hp_ = e->hp_;
         item.shield_ = e->shield_;
         
@@ -214,11 +227,11 @@ void PuGame::submitRender(LayerOut& out)
 
     //添加按钮
     for (const auto& btc : buttonStore.getButtonList()) {
-        RenderDataItem item{ ItemType::Button, (int)btc.btn.status.handle, btc.btn.status.area };
+        RenderDataItem item{ ItemType::Button, (int)btc.btn.handle, btc.btn.area };
         item.enabled_ = btc.enabled;
-        item.isHover_ = btc.btn.isHovered;
-        item.isClicked_ = btc.btn.isClicked;
-        item.isLongTimeHover_ = btc.btn.isLongHover;
+        item.isHover_ = (btc.btn.handle == interactResult.hoverButtonHandle && interactResult.isHover);
+        //item.isClicked_ = (btc.btn.handle == interactResult.heldButtonHandle && interactResult.isPress_);
+        item.isLongTimeHover_ = (btc.btn.handle == interactResult.hoverButtonHandle && interactResult.isLongHover);//长悬停，被抬高过滤？
         out.items_.push_back(item);
     }
 

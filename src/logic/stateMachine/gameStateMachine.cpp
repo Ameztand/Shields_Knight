@@ -4,7 +4,6 @@
 #include "logic/stateMachine/gameState/puGameState.h"
 
 #include "logic/intendEvent.h"
-#include "logic/button/button.h"
 #include "input/msgData.h"
 
 void GameStateMachine::pushSta(StateContext& ctx, std::unique_ptr<IGameState> newState) {

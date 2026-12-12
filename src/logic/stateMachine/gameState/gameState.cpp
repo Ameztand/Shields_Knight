@@ -1,7 +1,6 @@
 #include "gameState.h"
 
 #include "input/msgData.h"
-#include "logic/button/button.h"
 #include "logic/intendEvent.h"
 #include "logic/contract/stateContext.h"
 
@@ -48,24 +47,26 @@ void Lobby::tick(StateContext& ctx)
     if (HandleInput::EscPop(ctx))return;
 
     //轮询判断
-    // for (const auto& btn : ctx.buttonList ) {
-    //     if (!btn.isClicked) continue;
+    ButtonHandle hit = ButtonHandle::Null;
+    if (ctx.msgData.MousePos) {
+        const Vec2 p{ (float)ctx.msgData.MousePos->x, (float)ctx.msgData.MousePos->y };
+        for (const auto& btc : buttonStore.getButtonList())
+        {
+            if (btc.enabled && btc.btn.area.contains(p)) hit = btc.btn.handle;
+        }
+    }
 
-    //     switch (btn.status.handle) {
-    //         case ButtonHandle::LobbyStart:
-    //             //选择难度
-    //             ctx.intend.replaceSelect = true;
-    //             break;
-    //         default: break;
-    //     }
-    // }
-    ButtonHandle handle = buttonStore.tick(ctx.msgData, ctx.dt);
-    switch (handle) {
-        case ButtonHandle::LobbyStart:
-            //选择难度
-            ctx.intend.replaceSelect = true;
-            break;
-        default: break;
+    hoverBtn_ = hit;
+    if (ctx.msgData.MouseL == KeySta::Falling && hit != ButtonHandle::Null)
+    {
+        ButtonHandle handle = hit;
+        switch (handle) {
+            case ButtonHandle::LobbyStart:
+                //选择难度
+                ctx.intend.replaceSelect = true;
+                break;
+            default: break;
+        }
     }
 }
 
@@ -76,11 +77,12 @@ void Lobby::submitRender(LayerOut& out)
 
     //添加按钮
     for (const auto& btc : buttonStore.getButtonList()) {
-        RenderDataItem item{ ItemType::Button, (int)btc.btn.status.handle, btc.btn.status.area };
+        RenderDataItem item{ ItemType::Button, (int)btc.btn.handle, btc.btn.area };
         item.enabled_ = btc.enabled;
-        item.isHover_ = btc.btn.isHovered;
-        item.isClicked_ = btc.btn.isClicked;
-        item.isLongTimeHover_ = btc.btn.isLongHover;
+        //临时处理
+        item.isHover_ = (btc.btn.handle == hoverBtn_);
+        //item.isClicked_ = btc.btn.isClicked;
+        item.isLongTimeHover_ = false;
         out.items_.push_back(item);
     }
 }
@@ -117,24 +119,26 @@ void Select::tick(StateContext& ctx)
     ctx.intend.replaceLobby = ctx.msgData.Esc == KeySta::Falling;
 
     //轮询判断
-    // for (const auto& btn : ctx.buttonList) {
-    //     if (!btn.isClicked) continue;
+    ButtonHandle hit = ButtonHandle::Null;
+    if (ctx.msgData.MousePos) {
+        const Vec2 p{ (float)ctx.msgData.MousePos->x, (float)ctx.msgData.MousePos->y };
+        for (const auto& btc : buttonStore.getButtonList())
+        {
+            if (btc.enabled && btc.btn.area.contains(p)) hit = btc.btn.handle;
+        }
+    }
 
-    //     switch (btn.status.handle) {
-    //         case ButtonHandle::SelectRight:
-    //             //进入PU
-    //             ctx.intend.replacePuGame = true;
-    //             break;
-    //         default: break;
-    //     }
-    // }
-    ButtonHandle handle = buttonStore.tick(ctx.msgData, ctx.dt);
-    switch (handle) {
-        case ButtonHandle::SelectRight:
-            //进入PU
-            ctx.intend.replacePuGame = true;
-            break;
-        default: break;
+    hoverBtn_ = hit;
+    if (ctx.msgData.MouseL == KeySta::Falling && hit != ButtonHandle::Null)
+    {
+        ButtonHandle handle = hit;
+        switch (handle) {
+            case ButtonHandle::SelectRight:
+                //进入PU
+                ctx.intend.replacePuGame = true;
+                break;
+            default: break;
+        }
     }
 }
 
@@ -145,11 +149,12 @@ void Select::submitRender(LayerOut& out)
 
     //添加按钮
     for (const auto& btc : buttonStore.getButtonList()) {
-        RenderDataItem item{ ItemType::Button, (int)btc.btn.status.handle, btc.btn.status.area };
+        RenderDataItem item{ ItemType::Button, (int)btc.btn.handle, btc.btn.area };
+        //临时处理
         item.enabled_ = btc.enabled;
-        item.isHover_ = btc.btn.isHovered;
-        item.isClicked_ = btc.btn.isClicked;
-        item.isLongTimeHover_ = btc.btn.isLongHover;
+        item.isHover_ = (btc.btn.handle == hoverBtn_);
+        // item.isClicked_ = btc.btn.isClicked;
+        item.isLongTimeHover_ = false;
         out.items_.push_back(item);
     }
 }
@@ -185,44 +190,35 @@ void Pause::tick(StateContext& ctx)
     if (HandleInput::EscPop(ctx))return;
 
     //轮询判断
-    // for (const auto& btn : ctx.buttonList) {
-    //     if (!btn.isClicked) continue;
+    ButtonHandle hit = ButtonHandle::Null;
+    if (ctx.msgData.MousePos) {
+        const Vec2 p{ (float)ctx.msgData.MousePos->x, (float)ctx.msgData.MousePos->y };
+        for (const auto& btc : buttonStore.getButtonList())
+        {
+            if (btc.enabled && btc.btn.area.contains(p)) hit = btc.btn.handle;
+        }
+    }
+    hoverBtn_ = hit;
+    if (ctx.msgData.MouseL == KeySta::Falling && hit != ButtonHandle::Null)
+    {
+        ButtonHandle handle = hit;
+        switch (handle) {
+            case ButtonHandle::PauseResume:
+                //继续游戏
+                ctx.intend.popSta = true;
+                break;
 
-    //     switch (btn.status.handle) {
-    //         case ButtonHandle::PauseResume:
-    //             //继续游戏
-    //             ctx.intend.popSta = true;
-    //             break;
+            case ButtonHandle::PauseRestart:
+                //重新开始
+                ctx.intend.restartPuGame = true;
+                break;
 
-    //         case ButtonHandle::PauseRestart:
-    //             //重新开始
-    //             ctx.intend.restartPuGame = true;
-    //             break;
-
-    //         case ButtonHandle::PauseBackLobby:
-    //             //返回大厅
-    //             ctx.intend.backLobby = true;
-    //             break;  
-    //         default: break;
-    //     }
-    // }
-    ButtonHandle handle = buttonStore.tick(ctx.msgData, ctx.dt);
-    switch (handle) {
-        case ButtonHandle::PauseResume:
-            //继续游戏
-            ctx.intend.popSta = true;
-            break;
-
-        case ButtonHandle::PauseRestart:
-            //重新开始
-            ctx.intend.restartPuGame = true;
-            break;
-
-        case ButtonHandle::PauseBackLobby:
-            //返回大厅
-            ctx.intend.backLobby = true;
-            break;  
-        default: break;
+            case ButtonHandle::PauseBackLobby:
+                //返回大厅
+                ctx.intend.backLobby = true;
+                break;  
+            default: break;
+        }
     }
 }
 
@@ -233,11 +229,12 @@ void Pause::submitRender(LayerOut& out)
 
     //添加按钮
     for (const auto& btc : buttonStore.getButtonList()) {
-        RenderDataItem item{ ItemType::Button, (int)btc.btn.status.handle, btc.btn.status.area };
+        RenderDataItem item{ ItemType::Button, (int)btc.btn.handle, btc.btn.area };
+        //临时处理
         item.enabled_ = btc.enabled;
-        item.isHover_ = btc.btn.isHovered;
-        item.isClicked_ = btc.btn.isClicked;
-        item.isLongTimeHover_ = btc.btn.isLongHover;
+        item.isHover_ = (btc.btn.handle == hoverBtn_);
+        //item.isClicked_ = btc.btn.isClicked;
+        item.isLongTimeHover_ = false;
         out.items_.push_back(item);
     }
 }

@@ -13,21 +13,23 @@ struct Section{
     int y = 0;
 };
 
-struct Entity {
-    uint32_t handle_; // 0 = 无效,spawn 时分配，之后永不改//第三次了不要加const!!!!!
-    EntityKind kind_ = EntityKind::Null;
+struct EntityStatus{
+    uint32_t handle; // 0 = 无效,spawn 时分配，之后永不改//第三次了不要加const!!!!!
+    EntityKind kind = EntityKind::Null;
 
     //二选一
-    CardKind cardKind_ = CardKind::Null;
-    PlayerKind playerKind_ = PlayerKind::Null;
+    CardKind cardKind = CardKind::Null;
+    PlayerKind playerKind = PlayerKind::Null;
 
-    Box collisionBox_; // 碰撞箱是【派生的】，不存储其他
+    Box box; // 碰撞箱是【派生的】，不存储其他
 
-    //悬停
-    bool   isLongHover = false; // 派生
-    double hoverTime = 0.0;     // 悬停计时用
-    //挪成配置常量 kLongHoveeSec？
-    double hoverThreshold = 1.0;//悬停阈值(单位不是毫秒！！！)
+    float hoverThreshold = 1.0f; // 长悬停时间阈值（秒）
+    float pressThreshold = 1.5f; // 长按时间阈值（秒）
+};
+
+struct Entity {
+    EntityStatus status_;
+
 
     //玩家数据
     int hp_ = 0;
@@ -46,9 +48,9 @@ struct Entity {
     
     
 
-    explicit Entity(uint32_t handle, CardKind cardKind, Vec2 pos, float width, float height)
-        : handle_(handle), kind_(EntityKind::Card), cardKind_(cardKind), collisionBox_{pos, width, height} {}
+    explicit Entity(uint32_t handle, CardKind cardKind, Vec2 pos, float width, float height, float hoverThreshold = 1.0f, float pressThreshold = 1.5f)
+        : status_( {handle, EntityKind::Card, cardKind, PlayerKind::Null, Box(pos, width, height), hoverThreshold, pressThreshold}) {}
     
-    explicit Entity(uint32_t handle, PlayerKind playerKind, Vec2 pos, float width, float height)
-        : handle_(handle), kind_(EntityKind::Player), playerKind_(playerKind), collisionBox_{pos, width, height} {}
+    explicit Entity(uint32_t handle, PlayerKind playerKind, Vec2 pos, float width, float height, float hoverThreshold = 1.0f, float pressThreshold = 1.5f)
+        : status_( {handle, EntityKind::Player, CardKind::Null, playerKind, Box(pos, width, height), hoverThreshold, pressThreshold}) {}
 };

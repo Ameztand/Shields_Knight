@@ -7,7 +7,6 @@
 #include "battleContext.h"
 
 #include "logic/entity/entityStore.h"
-#include "logic/button/button.h"
 #include "input/msgData.h"
 
 #include "logic/stateMachine/gameState/puGameStateLogic/phase.h"//?
@@ -114,7 +113,7 @@ void Battle::phaseActive(BattleContext &ctx)
         std::cout << "EntityHandles:\n[ " ;
         int cnt = 0;
         for(const auto& ety : ctx.entityPool.getAllEntitys()){
-            std::cout << ety.handle_ << " ";
+            std::cout << ety.status_.handle << " ";
             cnt++;
             if(cnt >= 10){
                 cnt = 0;
@@ -126,7 +125,7 @@ void Battle::phaseActive(BattleContext &ctx)
         std::cout << "CardHandles:\n[ " ;
         cnt = 0;
         for(const auto& card : cards_){
-            std::cout << ctx.entityPool.getEntityRef(card)->handle_ << " ";
+            std::cout << ctx.entityPool.getEntityRef(card)->status_.handle << " ";
             cnt++;
             if(cnt >= 10){
                 cnt = 0;
@@ -156,7 +155,7 @@ void Battle::phaseSettle(BattleContext& ctx)
     //清理手牌引用
     if(const Entity* e = ctx.entityPool.getEntity(held))
     {
-        if(e->kind_ == EntityKind::Card)
+        if(e->status_.kind == EntityKind::Card)
         {
             removeCard(ctx, held);
             //清理实体
@@ -207,12 +206,12 @@ void Battle::tick(BattleContext &ctx)
     if(ctx.intent.click){
         //点击选中牌或玩家
         if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID)){
-            if(e->kind_ == EntityKind::Card){
+            if(e->status_.kind == EntityKind::Card){
                 //选中牌
-                selectedCardID_ = (selectedCardID_ == e->handle_) ? 0 : e->handle_;
-            }else if(e->kind_ == EntityKind::Player){
+                selectedCardID_ = (selectedCardID_ == e->status_.handle) ? 0 : e->status_.handle;
+            }else if(e->status_.kind == EntityKind::Player){
                 //选中玩家
-                selectedPlayerID_ = (selectedPlayerID_ == e->handle_) ? 0 : e->handle_;
+                selectedPlayerID_ = (selectedPlayerID_ == e->status_.handle) ? 0 : e->status_.handle;
             }
         }else{
             //选中空白
@@ -224,12 +223,12 @@ void Battle::tick(BattleContext &ctx)
     if(ctx.intent.drag){
         //拖动选中牌或玩家
         if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID)){
-            if(e->kind_ == EntityKind::Card){
+            if(e->status_.kind == EntityKind::Card){
                 //选中牌
-                selectedCardID_ = e->handle_;
-            }else if(e->kind_ == EntityKind::Player){
+                selectedCardID_ = e->status_.handle;
+            }else if(e->status_.kind == EntityKind::Player){
                 //选中玩家
-                selectedPlayerID_ = e->handle_;
+                selectedPlayerID_ = e->status_.handle;
             }
         }
     }

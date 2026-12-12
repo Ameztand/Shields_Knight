@@ -12,44 +12,32 @@ int EntityStore::findIndex(const uint32_t handle) const
 	return -1;
 }
 
-// Entity* EntityStore::getEntity(const uint32_t handle) const{
-// 	if (handle <= 0)return nullptr;
-// 	int i = findIndex(handle);
-// 	return (i != -1) ? &entitys_[i] : nullptr;
-// }
-
-uint32_t EntityStore::registerEntitys(const CardKind kind, const Vec2 pos, const float w, const float h)
+uint32_t EntityStore::registerEntitys(const CardKind kind, const Vec2 pos, const float w, const float h, const float hoverThreshold, const float pressThreshold)
 {
 	//entitys_.clear();
 
 	//临时构造
-	Entity e(++handle_, kind, pos, w, h);
+	Entity e(++handle_, kind, pos, w, h, hoverThreshold, pressThreshold);
 	//handle_++;
 
 	int i = entitys_.size();
 	entitys_.push_back(e);
-	//if (freeList_.empty()) entitys_.push_back(e);
-	//else { i = freeList_.front(); freeList_.pop(); entitys_[i] = e; }
-	HandleToIndex_[e.handle_] = i;
+	HandleToIndex_[e.status_.handle] = i;
 
-	return e.handle_;
+	return e.status_.handle;
 }
 
-uint32_t EntityStore::registerEntitys(const PlayerKind kind, const Vec2 pos, const float w, const float h)
+uint32_t EntityStore::registerEntitys(const PlayerKind kind, const Vec2 pos, const float w, const float h, const float hoverThreshold, const float pressThreshold)
 {
-	//entitys_.clear();
 
 	//临时构造
-	Entity e(++handle_, kind, pos, w, h);
-	//handle_++;
+	Entity e(++handle_, kind, pos, w, h, hoverThreshold, pressThreshold);
 
 	int i = entitys_.size();
 	entitys_.push_back(e);
-	//if (freeList_.empty()) entitys_.push_back(e);
-	//else { i = freeList_.front(); freeList_.pop(); entitys_[i] = e; }
-	HandleToIndex_[e.handle_] = i;
+	HandleToIndex_[e.status_.handle] = i;
 
-	return e.handle_;
+	return e.status_.handle;
 }
 
 bool EntityStore::deleteEntitys(const uint32_t handle)
@@ -62,8 +50,8 @@ bool EntityStore::deleteEntitys(const uint32_t handle)
 	for (int k = 0; k < (int)entitys_.size(); ++k)
 	{
 		//HandleToIndex_[entitys_[k].handle_] = k;
-		const auto [it, ok] = HandleToIndex_.emplace(entitys_[k].handle_, k);
-        if (!ok) std::cout << "BUG: duplicate handle " << entitys_[k].handle_ << "\n";
+		const auto [it, ok] = HandleToIndex_.emplace(entitys_[k].status_.handle, k);
+        if (!ok) std::cout << "BUG: duplicate handle " << entitys_[k].status_.handle << "\n";
 		//不返回false，错误信息仅输出
 	}
 	return true;
@@ -73,18 +61,6 @@ const std::vector<Entity>& EntityStore::getAllEntitys() const
 {
 	return entitys_;
 }
-
-// const Entity& EntityStore::getEntity(const uint32_t handle) const
-// {
-// 	if (handle == 0)return Eentity;
-// 	auto it = HandleToIndex_.find(handle);
-// 	if (it != HandleToIndex_.end())
-// 	{
-// 		int i = it->second;
-// 		return entitys_[i];
-// 	}
-// 	return Eentity;
-// }
 
 const Entity *EntityStore::getEntity(const uint32_t handle) const
 {
@@ -103,9 +79,7 @@ Entity *EntityStore::getEntityRef(const uint32_t handle)
 
 void EntityStore::initEntityStore()
 {
-	//？？？
 	entitys_.clear();
-	//while (!freeList_.empty())freeList_.pop();
 	HandleToIndex_.clear();
 	handle_ = 0;//handle清空
 }

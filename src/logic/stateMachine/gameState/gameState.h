@@ -13,7 +13,9 @@ class Lobby :public IGameState {
 private:
     const GameStateKind ID= GameStateKind::Lobby;
 
-    ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::LobbyAll};
+    ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::LobbyAll};\
+
+    ButtonHandle hoverBtn_ = ButtonHandle::Null; //悬停按钮
 
 public:
     void onEnter(StateContext& ctx)override;
@@ -32,6 +34,8 @@ private:
 
     ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::SelectAll};
 
+    ButtonHandle hoverBtn_ = ButtonHandle::Null; //悬停按钮
+
 public:
     void onEnter(StateContext& ctx)override;
     void onExit(StateContext& ctx) override;
@@ -49,6 +53,8 @@ private:
 
     ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::PauseAll};
 
+    ButtonHandle hoverBtn_ = ButtonHandle::Null; //悬停按钮
+    
 public:
     void onEnter(StateContext& ctx)override;
     void onExit(StateContext& ctx) override;
