@@ -32,7 +32,7 @@ struct Entity {
 
 
     //玩家数据
-    int hp_ = 0;
+    int hp_ = 10000;
     int hpMax_ = 10000;
     int shield_ = 0;
     float shieldMax_ = 0.8f;//根据最大生命值%计算
@@ -40,7 +40,7 @@ struct Entity {
     //卡牌数据
     
     Section section ={0,0};//护盾区间
-    int atk_ = 0;//攻击值
+    int atk_ = 2000;//攻击值
     int cnt_ = 0;//流转次数
 
     //void skill();改为指针函数

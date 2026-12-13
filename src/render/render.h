@@ -33,7 +33,6 @@ private:
     // 临时调试用
     sf::Font   debugFont_;          
     bool       debugFontOk_ = false;
-
 public:
     Renderer() { onEnter(); }//构造函数，创建窗口
 

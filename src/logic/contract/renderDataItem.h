@@ -18,7 +18,8 @@ struct RenderDataItem
     int enumSubKind_ = 0;//CardKind / PlayerKind，仅实体(EntityKind包含转椅类型数据)
     
     Box box_;
-    Vec2 offset_ = Vec2{};//仅实体，偏移量，用于渲染时调整位置//后面改为查表
+    Vec2 assetOffset_ = Vec2{};//仅实体，美术偏移量，用于渲染时调整位置//后面改为查表
+    Vec2 boxOffset_ = Vec2{};//仅按钮（血条），改变按钮box大小的，慎用！//后面改成百分比？
 
     bool enabled_ = false;//仅按钮
 

@@ -29,13 +29,21 @@ inline constexpr std::array<ButtonPhaseConfig, 3> kPauseAll {{
     { ButtonHandle::PauseBackLobby, true }
 }};
 
-inline constexpr std::array<ButtonPhaseConfig, 1> kPuGame {{
-    { ButtonHandle::PuGameTest, true }
+inline constexpr std::array<ButtonPhaseConfig, 5> kPuGame {{
+    { ButtonHandle::PuGameTest, true },
+    { ButtonHandle::PuGameMyHp, false },
+    { ButtonHandle::PuGameEnemyHp, false },
+    { ButtonHandle::PuGameMyShield, false },
+    { ButtonHandle::PuGameEnemyShield, false }
 }};
 
-inline constexpr std::array<ButtonPhaseConfig, 2> kPuGameActivePhase {{
+inline constexpr std::array<ButtonPhaseConfig, 6> kPuGameActivePhase {{
     { ButtonHandle::PuGameTest, true }, 
-    { ButtonHandle::PuGameConfirm, true }
+    { ButtonHandle::PuGameConfirm, true },
+    { ButtonHandle::PuGameMyHp, false },
+    { ButtonHandle::PuGameEnemyHp, false },
+    { ButtonHandle::PuGameMyShield, false },
+    { ButtonHandle::PuGameEnemyShield, false }
 }};
 
 //按钮矩阵

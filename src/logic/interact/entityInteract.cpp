@@ -23,6 +23,8 @@ void EntityInteract::updateResult(const EntityStore &pool)
 
 void EntityInteract::tick(const MsgData &msg, const EntityStore &pool, float dt)
 {
+    //if (!pressing) { reset(); updateResult(pool); return; }   // 帧首无条件清场
+    
     //没有鼠标位置，直接早退
     if (!msg.MousePos) { 
         reset();

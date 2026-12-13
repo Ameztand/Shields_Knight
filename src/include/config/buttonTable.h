@@ -31,9 +31,13 @@ inline constexpr std::array<Button, 3> kPauseButtons {{
     { pauseMiddleButton, ButtonHandle::PauseRestart }, 
     { pauseRightButton, ButtonHandle::PauseBackLobby }
 }};
-inline constexpr std::array<Button, 2> kPuGameButtons{ {
+inline constexpr std::array<Button, 6> kPuGameButtons{ {
     { puGameTestButton, ButtonHandle::PuGameTest },
-    { puGameConfirmButton, ButtonHandle::PuGameConfirm }
+    { puGameConfirmButton, ButtonHandle::PuGameConfirm },
+    { puGameMyHp, ButtonHandle::PuGameMyHp },
+    { puGameEnemyHp, ButtonHandle::PuGameEnemyHp },
+    { puGameMyShield, ButtonHandle::PuGameMyShield },
+    { puGameEnemyShield, ButtonHandle::PuGameEnemyShield }
 } };
 
 //按钮矩阵

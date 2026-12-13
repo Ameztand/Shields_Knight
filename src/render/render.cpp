@@ -60,7 +60,11 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
             {
                 const float extraScale = item.isLongTimeHover_ ? 1.5f : (item.isHover_ ? 1.1f : 1.0f);
                 const AssetSpec& spec = assetOf((ButtonHandle)item.enumKind_, item.enabled_);
-                drawAsset(window, spec, assets_.textureOf((ButtonHandle)item.enumKind_, item.enabled_), item.box_.fitSize(extraScale));
+
+                Box box = item.box_.fitShape(item.boxOffset_);
+                if(item.enumKind_ == (int)ButtonHandle::PuGameMyHp) box = box.fitCentre({ item.boxOffset_.x / 2.0f , item.boxOffset_.y});
+                if(item.enumKind_ == (int)ButtonHandle::PuGameEnemyHp) box = box.fitCentre({ - item.boxOffset_.x / 2.0f , item.boxOffset_.y});
+                drawAsset(window, spec, assets_.textureOf((ButtonHandle)item.enumKind_, item.enabled_), box.fitSize(extraScale));
 
                 //临时边框
                 if(renderData.debugPanel_)
@@ -80,7 +84,7 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
                 if(item.enumKind_ == (int)EntityKind::Card)
                 {
                     const AssetSpec& spec = assetOf((CardKind)item.enumSubKind_);
-                    drawAsset(window, spec, assets_.textureOf((CardKind)item.enumSubKind_), item.box_.fitSize(extraScale), item.offset_);
+                    drawAsset(window, spec, assets_.textureOf((CardKind)item.enumSubKind_), item.box_.fitSize(extraScale), item.assetOffset_);
                 }
                 else if(item.enumKind_ == (int)EntityKind::Player)
                 {

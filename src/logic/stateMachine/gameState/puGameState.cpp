@@ -249,6 +249,25 @@ void PuGame::submitRender(LayerOut& out)
     //添加按钮
     for (const auto& btc : buttonStore.getButtonList()) {
         RenderDataItem item{ ItemType::Button, (int)btc.btn.handle, btc.btn.area };
+
+        //血条调整(血条没有绑定到实体，先默认第一个为My)
+        if(btc.btn.handle == ButtonHandle::PuGameMyHp){
+            float HpOffset = 0.f;
+            if(const Entity* e = entityPool.getEntity(battle.getPlayers()[0]))
+            {
+                HpOffset = 1.f - static_cast<float>(e->hp_) / static_cast<float>(e->hpMax_);
+            }
+            item.boxOffset_ = {-500.f * HpOffset, 0.f};
+        }
+        if(btc.btn.handle == ButtonHandle::PuGameEnemyHp){
+            float HpOffset = 0.f;
+            if(const Entity* e = entityPool.getEntity(battle.getPlayers()[1]))
+            {
+                HpOffset = 1.f - static_cast<float>(e->hp_) / static_cast<float>(e->hpMax_);
+            }
+            item.boxOffset_ = {-500.f * HpOffset, 0.f};
+        }
+
         item.enabled_ = btc.enabled;
         item.isHover_ = (btc.btn.handle == br.hover);
         item.isClicked_ = (btc.btn.handle == br.press);

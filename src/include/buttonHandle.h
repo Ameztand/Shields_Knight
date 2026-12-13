@@ -8,6 +8,7 @@ enum class ButtonHandle {
     SelectLeft, SelectMiddle, SelectRight,
     PauseResume, PauseRestart, PauseBackLobby,
     PuGameTest, PuGameConfirm,
+    PuGameMyHp, PuGameEnemyHp,PuGameMyShield,PuGameEnemyShield,
     COUNT
 };
 

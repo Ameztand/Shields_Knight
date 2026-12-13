@@ -6,8 +6,8 @@ enum class Phase {
     Setup,
     Start,
     Active,
-    End,
     Settle,
+    End,
     COUNT//阶段数量
 };
 

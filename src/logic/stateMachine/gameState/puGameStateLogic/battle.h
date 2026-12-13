@@ -2,6 +2,7 @@
 
 #include <cstdint>//为了uint32_t
 #include <vector>
+#include <queue>
 #include <optional>
 
 #include "include/common.h"
@@ -17,6 +18,7 @@ struct Section;          // 这里只用到 const Section& 形参，不需要完
 
 class Battle {
 private:
+    uint32_t bout_ = 0;
     Phase phase_ = Phase::Setup;
     uint32_t selectedCardID_  = 0;
     uint32_t selectedPlayerID_ = 0;
@@ -24,18 +26,20 @@ private:
     std::vector<uint32_t> cards_;//手牌数组
     std::vector<uint32_t> players_;//玩家数组
 
-    std::vector<uint32_t> cardBuffer_;//上限五
+    std::queue<uint32_t> cardBuffer_;//上限五
 	
+
+    void handleInput(BattleContext& ctx);
 
     void updatePhase() { phase_ = nextPhase(phase_); }
 
     void addCard(BattleContext& ctx, uint32_t id);
-    void addCardFormBuffer(BattleContext& ctx);
+    void addCardFormBuffer(BattleContext& ctx);//废弃
     void removeCard(BattleContext& ctx, uint32_t id);
     void addPlayer(BattleContext& ctx, uint32_t id);
     void removePlayer(BattleContext& ctx, uint32_t id);
 
-    uint32_t spawnCard(BattleContext& ctx, CardKind kind, const Vec2& pos, const Section& section);
+    uint32_t spawnCard(BattleContext& ctx, CardKind kind, const Vec2& pos, const Section& section, int atk);
     uint32_t spawnPlayer(BattleContext& ctx, PlayerKind kind, const Vec2& pos, int hpMax, float shieldMax);
     
     //tick内状态机
@@ -44,9 +48,11 @@ private:
     void phaseSetup(BattleContext& ctx);
     void phaseStart(BattleContext& ctx);
     void phaseActive(BattleContext& ctx);
-    void phaseEnd(BattleContext& ctx);
     void phaseSettle(BattleContext& ctx);
-    
+    void phaseEnd(BattleContext& ctx);
+
+    //结算效果
+    void settleACard(BattleContext& ctx);
 
 public:
     //提供buttonPhase的接口

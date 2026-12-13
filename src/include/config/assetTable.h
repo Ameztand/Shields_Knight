@@ -29,7 +29,12 @@ inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetNormalButtonTab
     { {}, FitPolicy::Contain, colorOf(ColorKey::Green)}, // SelectRight,
     {}, {}, {}, // PauseResume, PauseRestart, PauseBackLobby,
     {}, // PuGameTest, 
-    { {}, FitPolicy::Contain, colorOf(ColorKey::Green)}// PuGameConfirm
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Green)},// PuGameConfirm
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Red)},// PuGameMyHp
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Red)},// PuGameEnemyHp
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Celadon)},// PuGameMyShield
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Celadon)}// PuGameEnemyShield
+
 
     // Null,
     // LobbyStart, 
@@ -48,7 +53,13 @@ inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetGaryButtonTable
     { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)}, // SelectRight,
     {}, {}, {}, // PauseResume, PauseRestart, PauseBackLobby,
     {}, // PuGameTest, 
-    { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)}// PuGameConfirm
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)},// PuGameConfirm
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Red)},// PuGameMyHp
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Red)},// PuGameEnemyHp
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Celadon)},// PuGameMyShield
+    { {}, FitPolicy::Contain, colorOf(ColorKey::Celadon)}// PuGameEnemyShield
+
+
 
     // Null,
     // LobbyStart, 

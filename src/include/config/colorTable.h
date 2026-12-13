@@ -13,6 +13,7 @@ enum class ColorKey {
     Green,   // 下标 4 → 0x1FD18B
     Blue,    // 下标 5 → 0x0000FF
     Gray,    // 下标 6 → 0x808080
+    Celadon, // 下标 7 → 0x6BDDB5
     COUNT    // 哨兵，数组大小靠它
 };
 
@@ -26,6 +27,7 @@ inline constexpr std::array<uint32_t, kColorKeyCount> kPredefinedColors {{
     0x1FD18B,  // Green
     0x0000FF,  // Blue
     0x808080,  // Gray
+    0x6BDDB5,  // Celadon
 }};
 
 inline constexpr uint32_t colorOf(ColorKey key) {
