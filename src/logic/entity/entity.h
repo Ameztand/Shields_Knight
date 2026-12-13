@@ -23,7 +23,7 @@ struct EntityStatus{
 
     Box box; // 碰撞箱是【派生的】，不存储其他
 
-    float hoverThreshold = 1.0f; // 长悬停时间阈值（秒）
+    float hoverThreshold = 3.0f; // 长悬停时间阈值（秒）
     float pressThreshold = 1.5f; // 长按时间阈值（秒）
 };
 
@@ -48,9 +48,9 @@ struct Entity {
     
     
 
-    explicit Entity(uint32_t handle, CardKind cardKind, Vec2 pos, float width, float height, float hoverThreshold = 1.0f, float pressThreshold = 1.5f)
+    explicit Entity(uint32_t handle, CardKind cardKind, Vec2 pos, float width, float height, float hoverThreshold = 3.0f, float pressThreshold = 1.5f)
         : status_( {handle, EntityKind::Card, cardKind, PlayerKind::Null, Box(pos, width, height), hoverThreshold, pressThreshold}) {}
     
-    explicit Entity(uint32_t handle, PlayerKind playerKind, Vec2 pos, float width, float height, float hoverThreshold = 1.0f, float pressThreshold = 1.5f)
+    explicit Entity(uint32_t handle, PlayerKind playerKind, Vec2 pos, float width, float height, float hoverThreshold = 3.0f, float pressThreshold = 1.5f)
         : status_( {handle, EntityKind::Player, CardKind::Null, playerKind, Box(pos, width, height), hoverThreshold, pressThreshold}) {}
 };

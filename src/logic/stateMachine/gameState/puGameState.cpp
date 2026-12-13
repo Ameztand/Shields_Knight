@@ -7,12 +7,7 @@
 
 #include "logic/contract/stateContext.h"
 #include "logic/contract/renderDataItem.h"
-#include "logic/stateMachine/gameState/puGameStateLogic/interactContext.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/battleContext.h"
-
-//#include "logic/stateMachine/gameState/puGameStateLogic/phase.h"//?
-
-// #include "include/config/buttonTable.h"
 
 namespace HandleInput2 {
     bool EscPop(StateContext& ctx)
@@ -31,71 +26,78 @@ namespace HandleInput2 {
 }
 //目前这个HandleInput是直接复制粘贴，考虑提炼utils？
 
-void PuGame::handleInput(StateContext &ctx, InteractResult &out)
+void PuGame::handleInput(StateContext &ctx)
 {
-    InteractContext interactCtx{ ctx.msgData, entityPool, buttonStore, ctx.dt };
-    interact.tick(interactCtx);
+    // 实体独占，按钮整体让位（不 hover、不 click、不消费）
+    if (entityInteract.isDraggingEntity()) {
+        buttonInteract.reset();
+        entityInteract.tick(ctx.msgData, entityPool, ctx.dt);
+        return;
+    }
 
-    out = interact.getResult();
+    // 实体没有消费，按钮消费
+    buttonInteract.tick(ctx.msgData, buttonStore, ctx.dt);
+    if (buttonInteract.result().consumed) {
+        entityInteract.reset();
+    }
+    else{
+        entityInteract.tick(ctx.msgData, entityPool, ctx.dt);
+    }
 }
 
-InteractIntent PuGame::handleIntent(const InteractResult &ctx)
+void PuGame::handleIntent()
 {
-    InteractIntent in;
+    intent = {};
+
+    const auto& br = buttonInteract.result();
+    const auto& er = entityInteract.getResult();
 
     //处理按钮点击
-    switch(ctx.clickButtonHandle)
+    switch(br.click)
     {
-        case ButtonHandle::PuGameTest: in.isClickTESTButton = true; break;
-        case ButtonHandle::PuGameConfirm: in.isUpdatePhase = true; break;
+        case ButtonHandle::PuGameTest:    intent.isClickTESTButton = true; break;
+        case ButtonHandle::PuGameConfirm: intent.isUpdatePhase     = true; break;
         default: break;
     }
 
-    //处理结算事件
-    if(ctx.accountInteract) {
-        // std::cout << "rel=" << ctx.accountInteract << " d2=" << ctx.dragDistanceSq
-        //       << " held=" << ctx.heldID << std::endl;
-        //处理按钮点击
-        //为什么不能下降沿处理
-        // switch(ctx.buttonHandle)
-        // {
-        //     case ButtonHandle::PuGameTest: in.isClickTESTButton = true; break;
-        //     case ButtonHandle::PuGameConfirm: in.isUpdatePhase = true; break;
-        //     default: break;
-        // }
-        
-        //按钮没有点击，才处理实体
-        if(ctx.heldButtonHandle == ButtonHandle::Null)
-        {
-            //处理持有
-            in.heldID = ctx.heldEntityID;//处理持有
-            //当前为拖动/点击状态
-            if(ctx.dragDistanceSq > 36.f){//进配置表？
-                in.drag = true;
-            }
-            else {
-                in.click = true;
-            }
-        }
-        
+    //处理实体点击/拖动
+    switch(er.event)
+    {
+    case EntityInteractEvent::Click: 
+        intent.click = true; 
+        intent.heldID = er.pressID; 
+        break;
+
+    case EntityInteractEvent::Drag: 
+        intent.drag = true; 
+        intent.heldID = er.pressID; 
+        break;
+
+    case EntityInteractEvent::None: 
+        break;
+    default: break;
     }
-    return in;
 }
 
-void PuGame::updateCardLocation(InteractResult &ctx)
+void PuGame::updateCardLocation(StateContext& ctx)
 {
     const std::vector<uint32_t>& cards = battle.getCards();
     if(cards.empty())return;//没有手牌，无需更新//清理句柄?不要清理句柄
 
+    const auto& er = entityInteract.getResult();
+
     const float startX = 184.f;//考虑进配置表
     const float startY = 1000.f;//考虑进配置表
     const float offset = 96.f;//考虑进配置表
-    const float riseOffset = 48.f;//考虑进配置表
+    const float exOffset = 48.f;//考虑进配置表
+    const float riseHigh = -36.f;//考虑进配置表
+
     float nowX = startX;
 
     //先计算需要被间距加大的牌的id
     uint32_t riseID = battle.getSelectedCardID();
-    if(riseID == 0) riseID = ctx.hoverEntityID;//如果没有选中的牌，就用悬停的牌（拖拽中拖拽ID=悬停ID）
+    if(riseID == 0) riseID = er.pressID;//如果没有选中的牌，就用按下的牌（拖拽中拖拽ID=按下ID）
+    if(riseID == 0) riseID = er.hoverID;//如果还是没有选中的牌，就用悬停的牌（拖拽中拖拽ID=悬停ID）
     
     //手牌位置更新
     int len = cards.size();
@@ -104,20 +106,24 @@ void PuGame::updateCardLocation(InteractResult &ctx)
             //被拖着的牌也要占位，为它空出位置
             bool hasOffset = riseID == cards[i];
 
-            if(hasOffset && i != 0)nowX += riseOffset;//第一张位置都是固定的，不用前置位移
+            if(hasOffset && i != 0)nowX += exOffset;//第一张位置都是固定的，不用前置位移
             e->status_.box.centre.x = nowX;
             e->status_.box.centre.y = startY;
+            if(hasOffset)e->status_.box.centre.y += riseHigh;//实体碰撞箱抬高
             nowX += offset;
-            if(hasOffset)nowX += riseOffset;//抬高卡牌间距加大
+            if(hasOffset)nowX += exOffset;//抬高卡牌间距加大
         }
     }
 
     //拖动中的牌位置更新
     //或者接受StateContext的msgData.MousePos?
-    if (ctx.isPress && ctx.heldEntityID != 0) {
-        if (Entity* e = entityPool.getEntityRef(ctx.heldEntityID)) {
-            if(e->status_.kind == EntityKind::Card) {
-                e->status_.box.centre = ctx.mouseVec2 - ctx.grabOffset;
+    if (entityInteract.isDraggingEntity()) {          // 按下就抓、越阈值才动 → 点击不抖牌
+        if (Entity* e = entityPool.getEntityRef(er.pressID)) {
+            if (e->status_.kind == EntityKind::Card){
+                if(ctx.msgData.MousePos){
+                    const Vec2 mouseVec2{ (float)ctx.msgData.MousePos->x, (float)ctx.msgData.MousePos->y };
+                    e->status_.box.centre = mouseVec2 - er.grabOffset;
+                }
             }
         }
     }
@@ -146,8 +152,8 @@ void PuGame::onSuspend(StateContext& ctx)
 void PuGame::onResume(StateContext& ctx)
 {
     //清理拖动
-    InteractContext interactCtx{ ctx.msgData, entityPool, buttonStore, ctx.dt };
-    interact.focusLost(interactCtx);
+    buttonInteract.reset(); 
+    entityInteract.reset();
 
     BattleContext battleCtx{ intent, entityPool }; 
     battle.onResume(battleCtx);
@@ -156,13 +162,15 @@ void PuGame::onResume(StateContext& ctx)
 void PuGame::tick(StateContext& ctx)
 {
     //退出
-    if (HandleInput2::EscPuase(ctx))return;
+    if(ctx.msgData.Esc == KeySta::Falling){
+        ctx.intend.pushPause = true;
+        return;
+    }
 
     //处理输入，更新悬停，获取鼠标持有的item
-    InteractResult interactResult; 
-    handleInput(ctx, interactResult);
-    intent = handleIntent(interactResult);//处理交互，翻译为意图
-    
+    handleInput(ctx);
+    handleIntent();//处理交互，翻译为意图
+
     BattleContext battleCtx{ intent, entityPool };
     battle.tick(battleCtx);
 
@@ -176,13 +184,16 @@ void PuGame::tick(StateContext& ctx)
 
 
     //更新卡片位置
-    updateCardLocation(interactResult);
+    updateCardLocation(ctx);
 }
 
 void PuGame::submitRender(LayerOut& out)
 {
     out.enumLayerID_ = (int)getID();
     out.Background_ = BackgroundHandle::NullBackground;
+
+    const auto& br = buttonInteract.result();
+    const auto& er = entityInteract.getResult();
 
     //构建实体渲染顺序
     std::vector<uint32_t> handles;
@@ -194,8 +205,6 @@ void PuGame::submitRender(LayerOut& out)
     {
         handles.push_back(cardHandle);
     }
-
-    InteractResult interactResult = interact.getResult();
 
     //添加实体
     for (auto& handle : handles)
@@ -210,15 +219,27 @@ void PuGame::submitRender(LayerOut& out)
 
         //先计算需要被抬升的牌的id
         uint32_t riseID = battle.getSelectedCardID();
-        if(riseID == 0) riseID = interactResult.hoverEntityID;
-        if(e->status_.handle == riseID) item.offset_ = {0.f, -80.f};
+        if(riseID == 0) {
+            if(er.event == EntityInteractEvent::Drag) {
+                riseID = er.pressID;
+            }else{
+                riseID = er.hoverID;
+            }
+        }
+        if(e->status_.handle == riseID) {
+            //item.offset_ = {0.f, -80.f};//美术抬高
+        }
 
         //后续由interact提供结构体？
         item.isHeld_ = (e->status_.handle == battle.getSelectedCardID() || e->status_.handle == battle.getSelectedPlayerID());
-        item.isDragged_ = (e->status_.handle == interactResult.heldEntityID && intent.drag);
-        item.isHover_ = (e->status_.handle == interactResult.hoverEntityID);
+        item.isDragged_ = (e->status_.handle == er.pressID && entityInteract.isDraggingEntity());
+        //视觉上悬停，包括按下时
+        item.isHover_ = (e->status_.handle == er.hoverID) || (e->status_.handle == er.pressID && er.pressID != 0);
 
-        item.isLongTimeHover_ = (e->status_.handle == interactResult.hoverEntityID && interactResult.isLongHover);//长悬停，被抬高过滤？
+        //长悬停，被抬高过滤
+        bool heldFree = (e->status_.kind == EntityKind::Card) ? battle.getSelectedCardID() == 0 : battle.getSelectedPlayerID() == 0;
+        item.isLongTimeHover_ = item.isHover_ && er.longHover && (heldFree ? true : item.isHeld_);
+
         item.hp_ = e->hp_;
         item.shield_ = e->shield_;
         
@@ -229,9 +250,10 @@ void PuGame::submitRender(LayerOut& out)
     for (const auto& btc : buttonStore.getButtonList()) {
         RenderDataItem item{ ItemType::Button, (int)btc.btn.handle, btc.btn.area };
         item.enabled_ = btc.enabled;
-        item.isHover_ = (btc.btn.handle == interactResult.hoverButtonHandle && interactResult.isHover);
-        //item.isClicked_ = (btc.btn.handle == interactResult.heldButtonHandle && interactResult.isPress_);
-        item.isLongTimeHover_ = (btc.btn.handle == interactResult.hoverButtonHandle && interactResult.isLongHover);//长悬停，被抬高过滤？
+        item.isHover_ = (btc.btn.handle == br.hover);
+        item.isClicked_ = (btc.btn.handle == br.press);
+        item.isLongTimeHover_ = item.isHover_ && br.longHover;//长悬停，被抬高过滤？
+        item.isLongTimePressed_= item.isClicked_ && br.longPress;
         out.items_.push_back(item);
     }
 

@@ -33,6 +33,12 @@ void ButtonStore::setPhase(ButtonPhase phase)
     }
 }
 
+bool ButtonStore::isEnabled(ButtonHandle handle) const
+{
+    const size_t i = static_cast<size_t>(handle);
+    return i < enabledMap_.size() && enabledMap_[i];
+}
+
 void ButtonStore::initButtonStore()
 {
     buttonList.clear();

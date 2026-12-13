@@ -4,7 +4,7 @@
 
 > **输入 → `MsgData` → 状态机 → `LayerOut` → `RenderData` → 渲染**
 >
-> 状态内部分三段：`Interact` 认鼠标、`Battle` 认规则、`PuGame` 负责落笔与投影。
+> 状态内部分三段：`ButtonInteract` / `EntityInteract` 认鼠标、`Battle` 认规则、`PuGame` 负责落笔与投影。
 
 目标不是通用引擎，而是一个**能扛住自己项目**的最小引擎子集。
 
@@ -21,19 +21,19 @@
 
 实体已接美术：卡牌与玩家按种类查表取图（`kAssetCardTable` / `kAssetPlayerTable`），缺图按 `AssetSpec::rgb` 回退纯色。
 
-**交互**：`Interact` 独占命中 / 悬停 / 按住 / 拖动（两态机 `Normal` / `Dragging`）。拖动写**绝对位置**（`mouse - grabOffset`），松手回位由布局自动完成 —— 布局先排、拖动后覆盖，被拖那张保留槽位。
-`collisionBox_` 的写入收口在 `PuGame::updateCardLocation` 一处。
+**交互**：按钮与实体各持一份指针状态——`ButtonInteract` 管按钮（悬停 / 按压 / 长按 / 点击事件），`EntityInteract` 管实体（悬停 / 按压 / 拖动）。仲裁是「按下时按钮优先；一旦按在实体上，指针归实体独占（捕获），直到松手或出窗」。拖动是锁存事件：越过 6px 阈值即持续 `Drag`，松手回槽。
+`collisionBox_` 的写入收口在 `PuGame::updateCardLocation` 一处；布局只认「选中 / 按下 / 拖动」，悬停只影响渲染缩放。
 
 **战斗**：`Battle` 只留阶段机、手牌名册与选中（`selectedCardID_` / `selectedPlayerID_`），不再认识 `MsgData` / `dt`，也不再写坐标。
-`BattleIntent` 是每帧重建的投影，只有 3 个 bool + `heldID_`。
-按下 `Alt` 推进战斗阶段：`Setup → Start → Active → End → Settle`，循环；`Setup` 阶段自动发一张牌，`Settle` 阶段结算选中的手牌。
+`InteractIntent` 是每帧重建的投影：两个按钮 bool + `click` / `drag` 事件 + `heldID`。
+点 `Confirm` 推进战斗阶段（仅 `Active` 阶段可点）：`Setup → Start → Active → End → Settle`，循环；`Setup` 阶段自动发一张牌，`Settle` 阶段结算选中的手牌。
 
 **几何**：统一为 `Box`（`centre` + float 宽高），`Rect` 已并入；命中判定由 `Box::contains()` 自己提供。
-悬停时**贴图**放大 1.1 倍、长悬停 1.5 倍（命中框不缩放）；选中 / 抬升走 `RenderDataItem::offset_`，不写 `collisionBox_`。
+悬停时**贴图**放大 1.1 倍、长悬停 1.5 倍（命中框不缩放）；选中 / 拖动直接把 `box.centre.y` 抬高（布局即真相），不再用 `RenderDataItem::offset_` 画偏移。
 
 **调试**：`F1` 面板（全局生效）—— 左上角打印鼠标设计坐标，并让按钮与实体的碰撞箱常驻。点按切换、长按显示、松手消失。
 
-**已知缺陷**（详见 `PLAN.md`）：点按与拖动未分离（拖动会翻转选中）；点按钮会清空选中；手牌每轮 +1。
+**已知缺陷**（详见 `PLAN.md`）：实体悬停在按住期间冻结；`Pause` 覆盖 `PuGame` 时下层按钮仍绘制但点不中；拖动松手直接回槽，没有落点判定；手牌每轮 +1。
 
 ---
 
@@ -113,28 +113,28 @@ src/
    ├─ logic.h|cpp           调度：输入 → F1 → 按钮 → 状态机 → 按层汇合成 RenderData
    ├─ debug.h               DoubleBool：点按切换 / 长按显示 / 松手消失（F1 用）
    ├─ intendEvent.h         Intend（意图闭集）+ clearIntend
-   ├─ button/               按钮：配置 + 运行期态 + 表驱动派生（状态不提交按钮）
-   │  ├─ button.h           Button = ButtonConfig + 点击 / 悬停态 + 悬停计时
-   │  └─ buttonStore.h|cpp  ButtonStore：std::array<vector<Button>, kStateCount>；只刷新栈顶
-   ├─ entity/               Entity（POD，持 Box + CardKind/PlayerKind）+ EntityStore（dense 池，由状态持有）
-   │  ├─ entity.h           handle_ / kind_ / collisionBox_（centre）/ 悬停计时 / hp·shield / section·atk
-   │  └─ entityStore.h|cpp  registerEntitys 按 CardKind / PlayerKind 重载；getAllEntitys / getEntity / getEntityRef
+   ├─ button/               按钮：纯配置 + 启用位表（无运行期态）
+   │  └─ buttonStore.h|cpp  ButtonStore：一张按钮表（`Button` 已并入 `include/config/buttonTable.h`）+ phase + enabled 位表
+   ├─ entity/               实体数据
+   │  ├─ entity.h           EntityStatus（handle / kind / box / 悬停·长按阈值）+ 业务字段（hp·shield / section·atk）
+   │  └─ entityStore.h|cpp  dense 池；registerEntitys 按 CardKind / PlayerKind 重载；getAllEntitys / getEntity / getEntityRef
+   ├─ interact/             指针状态（过程量）：按钮与实体各一份，互不认识
+   │  ├─ buttonInteract.h|cpp  悬停 / 按压 / 长按 / 点击（事件）；四个状态共用
+   │  └─ entityInteract.h|cpp  悬停 / 按压 / 拖动（锁存事件）；只认 EntityStore
    ├─ stateMachine/         GameStateMachine（push/pop/replace/getStateAt）+ IGameState
    │  └─ gameState/
    │     ├─ gameState.h|cpp      Lobby / Select / Pause（四回调 + tick + submitRender）
-   │     ├─ puGameState.h|cpp    PuGame：串 tick 顺序 + 手牌布局落点 + 提交投影
+   │     ├─ puGameState.h|cpp    PuGame：串 tick 顺序（按钮 → 实体 → 意图 → 战斗）+ 手牌布局落笔
    │     └─ puGameStateLogic/    PuGame 的内部件
    │        ├─ phase.h           Phase 枚举 + nextPhase（一局内的时间结构）
-   │        ├─ battleIntent.h    每帧投影：3 bool + heldID_（Battle 的唯一输入）
-   │        ├─ interact.h|cpp    交互状态机：命中 / 悬停 / 按住 / 拖动（过程量，不写世界）
+   │        ├─ interactIntent.h  每帧投影：按钮 bool ×2 + click / drag + heldID（Battle 的唯一输入）
+   │        ├─ battleContext.h   BattleContext（Battle 的输入：InteractIntent& + EntityStore&）
    │        └─ battle.h|cpp      战斗：Phase 阶段机 + 手牌名册 + 选中
    └─ contract/             快照与帧上下文——render 唯一可见的 logic 目录
       ├─ renderData.h       RenderData（state_ + item_ + Background_ + debugPanel_ / mousePos_）
       ├─ renderDataItem.h   RenderDataItem（type_ / enumKind_ / enumSubKind_ + 单个 Box + 标志位）
       ├─ layerOut.h         LayerOut（一层的陈述：items_ / Background_ / bout_）
-      ├─ stateContext.h     StateContext（帧中段：意图 / dt / 输入 / 按钮）
-      ├─ battleContext.h    BattleContext（Battle 的输入：BattleIntent& + EntityStore&）
-      └─ interactContext.h  InteractContext（Interact 的输入：MsgData& + EntityStore& + dt）
+      └─ stateContext.h     StateContext（帧中段：意图 / dt / 输入）
 ```
 
 ---

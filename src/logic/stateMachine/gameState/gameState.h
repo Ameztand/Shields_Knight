@@ -4,6 +4,8 @@
 #include "logic/button/buttonStore.h"
 #include "logic/stateMachine/IGameState.h"
 
+#include "logic/interact/buttonInteract.h"
+
 
 
 #include <vector>
@@ -15,7 +17,7 @@ private:
 
     ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::LobbyAll};\
 
-    ButtonHandle hoverBtn_ = ButtonHandle::Null; //悬停按钮
+    ButtonInteract buttonInteract;
 
 public:
     void onEnter(StateContext& ctx)override;
@@ -34,7 +36,7 @@ private:
 
     ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::SelectAll};
 
-    ButtonHandle hoverBtn_ = ButtonHandle::Null; //悬停按钮
+    ButtonInteract buttonInteract;
 
 public:
     void onEnter(StateContext& ctx)override;
@@ -53,7 +55,7 @@ private:
 
     ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::PauseAll};
 
-    ButtonHandle hoverBtn_ = ButtonHandle::Null; //悬停按钮
+    ButtonInteract buttonInteract;
     
 public:
     void onEnter(StateContext& ctx)override;

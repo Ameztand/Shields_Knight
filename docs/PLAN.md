@@ -9,11 +9,9 @@
 
 | 状态 | 线 | 事项 | 触发条件 / 判据 |
 |---|---|---|---|
-| 已到 | 主 | [缺陷] 点击与拖动未分离：按下即被当成一次点击，拖动会翻转选中 | 做「选中牌 → 点按钮打出」之前必须分开；判据：拖动前后选中态不变 |
-| 已到 | 主 | [缺陷] UI 未捕获点击：点按钮落到世界（`heldID_ = 0`）→ 清空选中 | 接入第一个功能按钮前；判据：点按钮不改变选中 |
+| 已到 | 主 | 实体悬停只在 `Null` 帧更新：按住期间 `hoverID` 为 0，无放大、无长悬停 | 把悬停块移到 `switch` 之前，按帧算 |
 | 已到 | 主 | [缺陷] 手牌每轮 +1：`phaseSetup` 无条件 `spawnCard`，`Settle → Setup` 自动流转 | 发牌由"回合开始"事件驱动，不由"进入 Setup 这一帧"驱动 |
 | 已到 | 主 | 打出区判定 `canPlay(id, worldPos)`：松手位置在不在打出区 | 现在 `phaseSettle` 直接删选中的牌，没有位置判定 |
-| 已到 | 主 | `buttonPhase`：按钮按阶段分组（`PuGameAll` / `PuGameActivePhase`），替代 Alt 推进 | `PuGame` 暴露当前 phase；`ButtonStore` 加第二维；判据见 `DEVLOG` V0.1.9 边界 |
 | 未触发 | 支 | 确定性回放：`MsgData` 序列 + 固定 dt 喂 `Logic::tick` | 出现「时有时无 / 只在特定顺序下复现」的 bug（已有一次：黄红交替） |
 | 未触发 | 主 | 手牌与玩家数组：`Hand{ owner, cards }` + `players_`（2 玩家） | 要做双人对局 |
 | 未触发 | 主 | 回合制归属过滤：命中后只保留 `activePlayer_` 的牌 | 出现两个 player，否则能拖对面的牌 |
@@ -21,6 +19,9 @@
 | 未触发 | 主 | 收窄渲染契约·续：`Config` 运行时结构 + 实体帧表 + 动画 | 实体要播帧动画（现在每种一张静态图） |
 | 未触发 | 主 | 让数据离开代码：JSON 读取 + 校验 + 失败回退 + 手动重载 | 有 3~4 样东西的位置要反复调 |
 | 未触发 | 主 | 第二个游戏模式的世界数据落点（模式间怎么分家；不预设结构） | 第二个游戏模式出现 |
+| 已到 | 支 | 非活动层仍提交按钮：`Pause` 覆盖 `PuGame` 时 5 个按钮、下层 2 个点不中 | 做「活动层才提交按钮」或加遮罩 |
+| 已到 | 支 | `EntityInteract` 的拖动判定被 `hit == pressID_` 卡住：从牌边缘按下去几乎拖不动 | 拖动只认「按住 + 位移」，不认「鼠标还在 box 内」 |
+| 已到 | 支 | `dragDistanceSp_ > 36.f` 是魔数（6px²） | 进配置，命名 `kDragThresholdSq` |
 | 已到 | 支 | `LayerOut` 瘦身：`enumLayerID_` 用 `int`、`bout_` 用裸 `int`，`logic.cpp` 里硬编码 `== (int)GameStateKind::PuGame` | 改 `std::optional<int> bout_`，`LayerOut` 收成 3 字段，Logic 不再认识具体状态 |
 | 已到 | 支 | `bout_` 恒为 0：`battle.cpp` 写死，没有回合数来源 | 加入真正的回合推进（`Settle` 结算后 +1） |
 | 已到 | 支 | `renderDataItem.h` / `battle.h` / `assetCache.h` 末尾缺换行，违反 `.editorconfig` | 一次改完 |
@@ -32,13 +33,10 @@
 | 已到 | 支 | [缺陷] `Battle::onEnter` 未复位：首行 `*this = Battle{}` | 反复进出 PuGame 会带回上一局的手牌与选中 |
 | 已到 | 支 | `w/h` 收进 `EntitySpec` 配置表（`PLAN:45` 的剩余半） | 卡牌与玩家尺寸/速度要分家 |
 | 已到 | 支 | dt 单位进名字：`StateContext::dt` → `dtSec`，`Battle` / `EntityStore` 收 dt 的形参统一写 `dtSec` | 刚踩过"秒当毫秒"（见 DEVLOG V0.1.4）；纯改名，一次成型 |
-| 已到 | 支 | 悬停结算重构：先倒序扫出 `hoveredID`，再一次性全量刷新；去掉 `!held(MouseL)` 门禁；处理鼠标出界残留；`updateHover` / `clearHover` 合一；删无调用者的 `clearAllHover` | 现状：按住鼠标、或鼠标移出窗口时悬停状态冻结 |
-| 已到 | 支 | 悬停参数进配置：`Entity::hoverThreshold`（1.0 秒）每张牌存一份、`Button::hoverThreshold`（200 毫秒）另一份；`render.cpp` 的 1.1 / 1.25 / 0.05 / 0.125 是魔数 | 调一次手感要改三处以上 |
+| 已到 | 支 | 悬停参数进配置：`render.cpp` 的 1.1 / 1.5  是魔数 | 调一次手感要改三处以上 |
 | 已到 | 支 | 不变量断言 `checkInvariants()`：`setoff.size()` == 活实体数、下标不指向墓碑、`handle` 唯一 | 手写 `if` + 打印，**不用 `assert`**（Release 带 `NDEBUG`） |
 | 已到 | 支 | [缺陷] 绘制区比命中区大 30%（仅大厅开始按钮） | `fitApply(res, 1.3f)`：命中 200×80，绘制约 260×104 |
 | 已到 | 支 | [缺陷] 设计分辨率硬编码两处 | `include/common.h` 的 `BackgroundRect`、`include/config/designView.h`（`FitResult::center` 已在 V0.1.3 消失） |
-| 已到 | 支 | [缺陷] 长按阈值与业务耦合：点击只认 `Falling`，`DownL` 无消费者 | `ButtonStore::tick` |
-| 已到 | 支 | [验证] 覆盖层（Pause）进出后按钮仍可用 | 跑一遍 Pause 进出；旧判断“已被分格覆盖”待实跑复核 |
 | 已到 | 支 | 清理死代码（见下「清理候选」） | — |
 | 已到 | 支 | `HandleInput` / `HandleInput2` 去重（4 个函数里 `HandleInput::EscPuase`、`HandleInput2::EscPop` 已无调用者） | — |
 | 已到 | 支 | [清理] `platform/camera.*` 里是 `class Window`；`include/utils/` 只有一个头 | 各 1 处 include，随时可做 |

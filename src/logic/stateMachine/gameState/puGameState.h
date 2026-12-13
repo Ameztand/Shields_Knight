@@ -6,7 +6,9 @@
 #include "logic/stateMachine/IGameState.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/battle.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/interactIntent.h"
-#include "logic/stateMachine/gameState/puGameStateLogic/interact.h"
+
+#include "logic/interact/buttonInteract.h"
+#include "logic/interact/entityInteract.h"
 
 
 #include <vector>
@@ -17,13 +19,16 @@ private:
 
     EntityStore entityPool;
     ButtonStore buttonStore{kButtonTable[static_cast<size_t>(ID)], ButtonPhase::PuGame};
-    Interact interact;
+
+    ButtonInteract buttonInteract;
+    EntityInteract entityInteract;
     InteractIntent intent;
+
     Battle battle;
 
-    void handleInput(StateContext& ctx, InteractResult& out);//会更新悬停所以不带const
-    InteractIntent handleIntent(const InteractResult& ctx);
-    void updateCardLocation(InteractResult& ctx);
+    void handleInput(StateContext& ctx);//会更新悬停所以不带const
+    void handleIntent();
+    void updateCardLocation(StateContext& ctx);
 
 public:
     void onEnter(StateContext& ctx)override;
