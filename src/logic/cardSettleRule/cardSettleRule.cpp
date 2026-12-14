@@ -3,6 +3,8 @@
 #include "include/cardKind.h"
 #include "logic/entity/entityStore.h"
 
+#include <cmath>
+
 // constexpr float kThresholdAttack  = 1.25f;   // 默认 125%
 // constexpr float kThresholdDefense = 1.00f;   // 防御态 100%
 
@@ -18,12 +20,12 @@ namespace{
 
     int hpDamageDefault(int atk, float alloc)
     {
-        return static_cast<int>((1.f - alloc) * atk);
+        return std::lround((1.f - alloc) * atk);
     }
 
     int shieldDamageDefault(float nowThreshold, int atk, float alloc)
     {
-        return static_cast<int>(alloc / nowThreshold * atk);
+        return std::lround(alloc / nowThreshold * atk);
     }
 }
 

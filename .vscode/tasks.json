@@ -5,11 +5,54 @@
       "label": "cmake: build (mingw)",
       "type": "process",
       "command": "D:/vsCodeTools/cmake-4.4.4-windows-x86_64/bin/cmake.exe",
-      "args": ["--build", "--preset", "mingw"],
-      "options": { "cwd": "${workspaceFolder}" },
-      "problemMatcher": ["$gcc"],
-      "group": { "kind": "build", "isDefault": true },
+      "args": [
+        "--build",
+        "--preset",
+        "mingw"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
       "detail": "等价于 F7；用的是 CMake 预设"
+    },
+    {
+      "label": "test: ctest (mingw)",
+      "type": "process",
+      "command": "D:/vsCodeTools/cmake-4.4.4-windows-x86_64/bin/ctest.exe",
+      "args": [
+        "--preset",
+        "mingw",
+        "-V"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "test: sk_test (new PowerShell)",
+      "type": "process",
+      "command": "${workspaceFolder}/tests/run_test_window.cmd",
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "cmake: build (mingw)",
+      "dependsOrder": "sequence",
+      "problemMatcher": []
     }
   ]
 }

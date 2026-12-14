@@ -20,7 +20,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_MAKE_PROGRAM": "D:/Visual Studio Community 2022/IDE/Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe",
-        "SFML_DIR": "D:/vsCodeTools/SFML-3.1.0-MSVC/SFML-3.1.0/lib/cmake/SFML"
+        "SFML_DIR": "D:/vsCodeTools/SFML-3.1.0-MSVC/SFML-3.1.0/lib/cmake/SFML",
+        "SK_BUILD_TESTS": "ON"
       },
       "vendor": {
         "microsoft.com/VisualStudioSettings/CMake/1.0": {
@@ -42,7 +43,8 @@
         "CMAKE_CXX_COMPILER": "D:/vsCodeTools/mingw64/bin/g++.exe",
         "CMAKE_MAKE_PROGRAM": "D:/vsCodeTools/mingw64/bin/mingw32-make.exe",
         "SFML_DIR": "D:/vsCodeTools/SFML-3.1.0/lib/cmake/SFML",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "SK_BUILD_TESTS": "ON"
       }
     }
   ],
@@ -57,6 +59,21 @@
       "name": "mingw",
       "configurePreset": "mingw",
       "jobs": 8
+    }
+  ],
+
+  "testPresets": [
+    {
+      "name": "mingw",
+      "displayName": "ctest (mingw)",
+      "configurePreset": "mingw",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "msvc",
+      "displayName": "ctest (msvc)",
+      "configurePreset": "msvc",
+      "output": { "outputOnFailure": true }
     }
   ]
 }

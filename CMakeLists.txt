@@ -113,6 +113,14 @@ message(STATUS "Shields_Knight: 编译器 = ${CMAKE_CXX_COMPILER_ID} | ${CMAKE_C
 message(STATUS "Shields_Knight: ${CMAKE_BUILD_TYPE} -> ${CMAKE_BINARY_DIR}/bin/Shields_Knight.exe")
 message(STATUS "Shields_Knight: SFML_DIR = ${SFML_DIR}")
 
+
+# ---------------- 测试构建 ----------------
+option(SK_BUILD_TESTS "Build unit tests" OFF)
+if(SK_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
 # =====================================================================
 # 发布版 —— 要打包发给别人时，按这三步切过来，其余不用动
 #
