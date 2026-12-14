@@ -268,6 +268,24 @@ void PuGame::submitRender(LayerOut& out)
             item.boxOffset_ = {-500.f * HpOffset, 0.f};
         }
 
+        //灵条调整(灵条没有绑定到实体，先默认第一个为My)
+        if(btc.btn.handle == ButtonHandle::PuGameMyShield){
+            float ShieldOffset = 0.f;
+            if(const Entity* e = entityPool.getEntity(battle.getPlayers()[0]))
+            {
+                ShieldOffset = 1.f - static_cast<float>(e->shield_) / static_cast<float>(e->shieldMax_ * e->hpMax_);
+            }
+            item.boxOffset_ = {-400.f * ShieldOffset, 0.f};
+        }
+        if(btc.btn.handle == ButtonHandle::PuGameEnemyShield){
+            float ShieldOffset = 0.f;
+            if(const Entity* e = entityPool.getEntity(battle.getPlayers()[1]))
+            {
+                ShieldOffset = 1.f - static_cast<float>(e->shield_) / static_cast<float>(e->shieldMax_ * e->hpMax_);
+            }
+            item.boxOffset_ = {-400.f * ShieldOffset, 0.f};
+        }
+
         item.enabled_ = btc.enabled;
         item.isHover_ = (btc.btn.handle == br.hover);
         item.isClicked_ = (btc.btn.handle == br.press);

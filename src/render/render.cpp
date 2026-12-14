@@ -64,6 +64,8 @@ void Renderer::renderItem(sf::RenderWindow& window, const RenderData& renderData
                 Box box = item.box_.fitShape(item.boxOffset_);
                 if(item.enumKind_ == (int)ButtonHandle::PuGameMyHp) box = box.fitCentre({ item.boxOffset_.x / 2.0f , item.boxOffset_.y});
                 if(item.enumKind_ == (int)ButtonHandle::PuGameEnemyHp) box = box.fitCentre({ - item.boxOffset_.x / 2.0f , item.boxOffset_.y});
+                if(item.enumKind_ == (int)ButtonHandle::PuGameMyShield) box = box.fitCentre({ item.boxOffset_.x / 2.0f , item.boxOffset_.y});
+                if(item.enumKind_ == (int)ButtonHandle::PuGameEnemyShield) box = box.fitCentre({ - item.boxOffset_.x / 2.0f , item.boxOffset_.y});
                 drawAsset(window, spec, assets_.textureOf((ButtonHandle)item.enumKind_, item.enabled_), box.fitSize(extraScale));
 
                 //临时边框

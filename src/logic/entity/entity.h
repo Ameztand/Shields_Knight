@@ -37,6 +37,9 @@ struct Entity {
     int shield_ = 0;
     float shieldMax_ = 0.8f;//根据最大生命值%计算
 
+    bool isAttack_ = true;//是否攻击态
+    float negativeResistance_ = 1.0f; //负抗性//原始值为1.f,isAttack_的负抗性额外计算
+
     //卡牌数据
     
     Section section ={0,0};//护盾区间

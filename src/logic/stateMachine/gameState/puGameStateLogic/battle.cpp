@@ -6,6 +6,8 @@
 
 #include "battleContext.h"
 
+#include "rule.h"
+
 #include "logic/entity/entityStore.h"
 #include "input/msgData.h"
 
@@ -235,26 +237,30 @@ void Battle::phaseEnd(BattleContext& ctx)
 
 void Battle::settleACard(BattleContext &ctx)
 {
-    std::cout << "settleACard" << std::endl;
-    //结算效果
-    int atk_ = 0;
-    int hp = 10000;
-    if(const Entity* e = ctx.entityPool.getEntity(selectedCardID_))
-    {
-        atk_ = e->atk_;
-    }
+    //靠调用方检查（后续调用方还要检查是否符合区间？）
+    const Entity& card = *ctx.entityPool.getEntity(selectedCardID_);
+    const Entity& source = *ctx.entityPool.getEntity(selectedPlayerID_);//临时占位
+    const Entity& target = *ctx.entityPool.getEntity(selectedPlayerID_);
+    
+    SettleHandler handler = handleSettle(card.status_.cardKind);
+    if (!handler) return;// 未注册 kind 的兜底
+
+    SettleResult res = handler(card, source, target);
+    if (!res.ok) return; // 结算失败(结算失败不清理持卡牌和玩家引用？)
+
+    //更新
     if(Entity* e = ctx.entityPool.getEntityRef(selectedPlayerID_))
     {
-        e->hp_ -= atk_;
+        e->hp_ -= res.targetHpDelta;
+        e->shield_ -= res.targetShieldDelta;
+        if(e->hp_ <= 0) e->hp_ = 0;//生命值不能小于0
+        if(e->shield_ <= 0) e->shield_ = 0;//护盾值不能小于0
+
+        std::cout << "结算后生命值/护盾值" << e->hp_ << "/" << e->shield_ << std::endl;
+
         selectedCardID_  = 0;
         selectedPlayerID_ = 0;
-        hp = e->hp_;
     }
-
-    std::cout << "当前攻击力" << atk_ << "点" << std::endl;
-    std::cout << "扣除生命值" << atk_ << "点" << std::endl;
-    std::cout << "当前生命值" << hp << std::endl;
-
 }
 
 void Battle::onEnter(BattleContext &ctx)
