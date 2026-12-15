@@ -6,6 +6,9 @@ enum class PlayerKind
     Null,
     testPlayer,
     testEnemy,
+    Knight,
+    Priest,
+    Steward,
     COUNT
 };
 

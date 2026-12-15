@@ -15,18 +15,25 @@
 struct BattleContext;
 struct Section;          // 这里只用到 const Section& 形参，不需要完整定义
 
+enum class Team;
 
 class Battle {
 private:
+    size_t diffculty_ = 0;
     uint32_t bout_ = 0;
     Phase phase_ = Phase::Setup;
+    std::vector<uint32_t> roundOrder_;   // 本轮行动序列（速度降序）
+    size_t   roundIndex_ = 0;            // 本轮走到第几个玩家
+
+
     uint32_t selectedCardID_  = 0;
     uint32_t selectedPlayerID_ = 0;
 
+    std::queue<uint32_t> cardBuffer_;//上限五
     std::vector<uint32_t> cards_;//手牌数组
     std::vector<uint32_t> players_;//玩家数组
+    std::vector<uint32_t> enemys_;//敌对目标数组
 
-    std::queue<uint32_t> cardBuffer_;//上限五
 	
 
     void handleInput(BattleContext& ctx);
@@ -36,11 +43,18 @@ private:
     void addCard(BattleContext& ctx, uint32_t id);
     void addCardFormBuffer(BattleContext& ctx);//废弃
     void removeCard(BattleContext& ctx, uint32_t id);
-    void addPlayer(BattleContext& ctx, uint32_t id);
+    void addPlayer(BattleContext& ctx, uint32_t id, Team team);
     void removePlayer(BattleContext& ctx, uint32_t id);
 
-    uint32_t spawnCard(BattleContext& ctx, CardKind kind, const Vec2& pos, const Section& section, int atk);
-    uint32_t spawnPlayer(BattleContext& ctx, PlayerKind kind, const Vec2& pos, int hpMax, float shieldMax, bool isAttack = true, float negativeResistance = 1.0f);
+    uint32_t spawnCard(BattleContext& ctx, const CardKind kind, const Vec2 pos, 
+                    Section section, int atk, int cnt);
+    uint32_t spawnPlayer(BattleContext& ctx, const PlayerKind kind, const Vec2 pos, 
+                    Team team, int hpMax, float shieldMax, int speed, bool isAttack, float negativeResistance);
+
+
+    void updateRoundOrder(BattleContext& ctx);
+
+
     
     //tick内状态机
     void handlePhase(BattleContext& ctx);
@@ -67,6 +81,7 @@ public:
     
     const std::vector<uint32_t>& getCards() const { return cards_; }
     const std::vector<uint32_t>& getPlayers() const { return players_; }
+    const std::vector<uint32_t>& getEnemys() const { return enemys_; }
     uint32_t getSelectedCardID() const { return selectedCardID_; }
     uint32_t getSelectedPlayerID() const { return selectedPlayerID_; }
 

@@ -52,8 +52,8 @@ void Battle::addCard(BattleContext &ctx, uint32_t id)
 {
     // 按 section 升序（先 x 后 y）；相等键由 upper_bound 插到已有相等元素之后
     auto sectionLess = [&](uint32_t a, uint32_t b) {
-        const Section& sa = ctx.entityPool.getEntityRef(a)->section;
-        const Section& sb = ctx.entityPool.getEntityRef(b)->section;
+        const Section& sa = ctx.entityPool.getEntityRef(a)->section_;
+        const Section& sb = ctx.entityPool.getEntityRef(b)->section_;
         return sa.x != sb.x ? sa.x < sb.x : sa.y < sb.y;
     };
     cards_.insert(std::upper_bound(cards_.begin(), cards_.end(), id, sectionLess), id);
@@ -76,35 +76,73 @@ void Battle::removeCard(BattleContext &ctx, uint32_t id)
     if (it != cards_.end()) cards_.erase(it);   // ← 这行 if 是必须的，为什么？
 }
 
-void Battle::addPlayer(BattleContext &ctx, uint32_t id)
+void Battle::addPlayer(BattleContext &ctx, uint32_t id, Team team)
 {
-    players_.push_back(id);
+    if(team == Team::Ally){
+        players_.push_back(id);
+    }else{
+        enemys_.push_back(id);
+    }
 }
 
 void Battle::removePlayer(BattleContext &ctx, uint32_t id)
 {
 }
 
-uint32_t Battle::spawnCard(BattleContext &ctx, CardKind kind, const Vec2& pos, const Section& section, int atk)
+uint32_t Battle::spawnCard(BattleContext &ctx, const CardKind kind, const Vec2 pos, Section section, int atk, int cnt)
 {
-    const uint32_t handle = ctx.entityPool.registerEntitys(kind, pos, 225.f, 400.f);
+    const uint32_t handle = ctx.entityPool.registerEntitys(kind, pos, section, atk, cnt);
     Entity* e = ctx.entityPool.getEntityRef(handle);
-    e->section = section;
-    e->atk_    = atk;
     return handle;
 }
 
-uint32_t Battle::spawnPlayer(BattleContext &ctx, PlayerKind kind, const Vec2& pos, int hpMax, float shieldMax, bool isAttack, float negativeResistance)
+uint32_t Battle::spawnPlayer(BattleContext &ctx, const PlayerKind kind, const Vec2 pos, Team team, int hpMax, float shieldMax, int speed, bool isAttack, float negativeResistance)
 {
-    const uint32_t handle = ctx.entityPool.registerEntitys(kind, pos, 225.f, 400.f);
+    const uint32_t handle = ctx.entityPool.registerEntitys(kind, pos, team, hpMax, shieldMax, speed);
     Entity* e = ctx.entityPool.getEntityRef(handle);
-    e->hpMax_ = hpMax;
-    e->shieldMax_ = shieldMax;
     e->hp_ = hpMax;
     e->shield_ = (int)(shieldMax * hpMax);
     e->isAttack_ = isAttack;
     e->negativeResistance_ = negativeResistance;
+    e->speed_ = speed;
     return handle;
+}
+
+void Battle::updateRoundOrder(BattleContext &ctx)
+{
+    roundOrder_.clear();
+
+    for(uint32_t player : players_){
+        if(const Entity* e = ctx.entityPool.getEntity(player)){
+            roundOrder_.push_back(player);
+        }else{
+            //玩家不存在
+            std::cout << "玩家" << player << "不存在" << std::endl;
+        }
+    }
+
+    for(uint32_t enemy : enemys_){
+        if(const Entity* e = ctx.entityPool.getEntity(enemy)){
+            roundOrder_.push_back(enemy);
+        }else{
+            //敌人不存在
+            std::cout << "敌人" << enemy << "不存在" << std::endl;
+        }
+    }
+
+    std::sort(roundOrder_.begin(), roundOrder_.end(), [&](uint32_t a, uint32_t b) {
+        //速度相同，按 总速度排序（enemyAllSpeed和playerAllSpeed）
+        const Entity* ea = ctx.entityPool.getEntityRef(a);
+        const Entity* eb = ctx.entityPool.getEntityRef(b);
+
+        // 速度降序
+        if (ea->speed_ != eb->speed_) return ea->speed_ > eb->speed_;
+
+        //速度相同，按难度分（难度越高，敌人越先行动）
+        return (diffculty_ > 1 && ea->team_ == Team::Enemy);
+    });
+
+    roundIndex_ = 0;
 }
 
 void Battle::handlePhase(BattleContext &ctx)
@@ -121,7 +159,19 @@ void Battle::handlePhase(BattleContext &ctx)
 
 void Battle::phaseSetup(BattleContext &ctx)
 {
-    std::cout << "===== 第" << bout_ << "回合 =====" << std::endl;
+    //根据速度排序
+    roundIndex_ ++;
+    if(roundIndex_ >= roundOrder_.size()){
+        updateRoundOrder(ctx);
+
+        bout_ ++;
+
+        std::cout << "===== 第" << bout_ << "回合 =====" << std::endl;
+    }
+
+
+    std::cout << "===== 角色" << roundOrder_[roundIndex_] << "行动 =====" << std::endl;
+    
 
     //摸牌阶段
     const int maxCardNum = 12;//后续进配置表
@@ -129,7 +179,7 @@ void Battle::phaseSetup(BattleContext &ctx)
     if(cards_.size() < maxCardNum){
         for(int i = 0; i < nowDrawnNum; i++)
         {
-            uint32_t handle = spawnCard(ctx, CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,40}, 2000);//设置护盾区间
+            uint32_t handle = spawnCard(ctx, CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000, 9);//设置护盾区间
             cardBuffer_.push(handle);
         }
     }
@@ -231,7 +281,7 @@ void Battle::phaseEnd(BattleContext& ctx)
     }
 
     //增加回合数
-    bout_++;
+    //bout_++;
     
     //更新状态机
     updatePhase();
@@ -293,17 +343,18 @@ void Battle::onEnter(BattleContext &ctx)
 
     for(int i=0; i<4; i++){
         //生成卡牌,初始位置暂时乱填，后面兼容选牌，选完牌再调整位置
-        uint32_t handle = spawnCard(ctx, CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,40}, 2000);//设置护盾区间
+        uint32_t handle = spawnCard(ctx, CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000,9);//设置护盾区间
         addCard(ctx, handle);
     }
 
-    uint32_t handle = spawnPlayer(ctx, PlayerKind::testPlayer, {400.f, 400.f}, 10000, 0.8f, false, 1.0f);//设置生命值为100,护盾最大值为100
-    addPlayer(ctx, handle);
-    handle = spawnPlayer(ctx, PlayerKind::testPlayer, {1520.f, 400.f}, 10000, 0.8f, true, 1.0f);//设置生命值为100,护盾最大值为100
-    addPlayer(ctx, handle);
+    uint32_t handle = spawnPlayer(ctx, PlayerKind::Knight, {400.f, 400.f}, Team::Ally, 10000, 0.8f, 150, false, 1.0f);//设置生命值为100,护盾最大值为100
+    addPlayer(ctx, handle, Team::Ally);
+    handle = spawnPlayer(ctx, PlayerKind::Knight, {1520.f, 400.f}, Team::Enemy, 10000, 0.8f, 100, true, 1.0f);//设置生命值为100,护盾最大值为100
+    addPlayer(ctx, handle, Team::Enemy);
+
+    roundIndex_ = roundOrder_.size();//设置魔数触发状态机自己重排
 
     phase_ = Phase::Setup;
-    bout_ ++;
 }
 
 void Battle::onExit(BattleContext &ctx)

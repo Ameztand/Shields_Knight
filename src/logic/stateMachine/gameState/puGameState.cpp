@@ -201,6 +201,10 @@ void PuGame::submitRender(LayerOut& out)
     {
         handles.push_back(playerHandle);
     }
+    for(auto& playerHandle : battle.getEnemys())
+    {
+        handles.push_back(playerHandle);
+    }
     for(auto& cardHandle : battle.getCards())
     {
         handles.push_back(cardHandle);
@@ -261,7 +265,7 @@ void PuGame::submitRender(LayerOut& out)
         }
         if(btc.btn.handle == ButtonHandle::PuGameEnemyHp){
             float HpOffset = 0.f;
-            if(const Entity* e = entityPool.getEntity(battle.getPlayers()[1]))
+            if(const Entity* e = entityPool.getEntity(battle.getEnemys()[0]))
             {
                 HpOffset = 1.f - static_cast<float>(e->hp_) / static_cast<float>(e->hpMax_);
             }
@@ -279,7 +283,7 @@ void PuGame::submitRender(LayerOut& out)
         }
         if(btc.btn.handle == ButtonHandle::PuGameEnemyShield){
             float ShieldOffset = 0.f;
-            if(const Entity* e = entityPool.getEntity(battle.getPlayers()[1]))
+            if(const Entity* e = entityPool.getEntity(battle.getEnemys()[0]))
             {
                 ShieldOffset = 1.f - static_cast<float>(e->shield_) / static_cast<float>(e->shieldMax_ * e->hpMax_);
             }

@@ -12,12 +12,10 @@ int EntityStore::findIndex(const uint32_t handle) const
 	return -1;
 }
 
-uint32_t EntityStore::registerEntitys(const CardKind kind, const Vec2 pos, const float w, const float h, const float hoverThreshold, const float pressThreshold)
+uint32_t EntityStore::registerEntitys(const CardKind kind, const Vec2 pos, Section section, int atk, int cnt)
 {
-	//entitys_.clear();
-
 	//临时构造
-	Entity e(++handle_, kind, pos, w, h, hoverThreshold, pressThreshold);
+	Entity e(++handle_, kind, pos, section, atk, cnt);
 	//handle_++;
 
 	int i = entitys_.size();
@@ -27,11 +25,11 @@ uint32_t EntityStore::registerEntitys(const CardKind kind, const Vec2 pos, const
 	return e.status_.handle;
 }
 
-uint32_t EntityStore::registerEntitys(const PlayerKind kind, const Vec2 pos, const float w, const float h, const float hoverThreshold, const float pressThreshold)
+uint32_t EntityStore::registerEntitys(const PlayerKind kind, const Vec2 pos, Team team, int hpMax, float shieldMax, int speed)
 {
 
 	//临时构造
-	Entity e(++handle_, kind, pos, w, h, hoverThreshold, pressThreshold);
+	Entity e(++handle_, kind, pos, team, hpMax, shieldMax, speed);
 
 	int i = entitys_.size();
 	entitys_.push_back(e);
