@@ -40,7 +40,7 @@ private:
     void removePlayer(BattleContext& ctx, uint32_t id);
 
     uint32_t spawnCard(BattleContext& ctx, CardKind kind, const Vec2& pos, const Section& section, int atk);
-    uint32_t spawnPlayer(BattleContext& ctx, PlayerKind kind, const Vec2& pos, int hpMax, float shieldMax);
+    uint32_t spawnPlayer(BattleContext& ctx, PlayerKind kind, const Vec2& pos, int hpMax, float shieldMax, bool isAttack = true, float negativeResistance = 1.0f);
     
     //tick内状态机
     void handlePhase(BattleContext& ctx);

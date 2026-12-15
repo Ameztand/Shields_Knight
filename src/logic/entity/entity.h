@@ -40,6 +40,9 @@ struct Entity {
     bool isAttack_ = true;//是否攻击态
     float negativeResistance_ = 1.0f; //负抗性//原始值为1.f,isAttack_的负抗性额外计算
 
+    bool isBreak_ = false;//是否被破韧
+    int breakCnt_ = 0;//破韧僵直剩余回合
+
     //卡牌数据
     
     Section section ={0,0};//护盾区间
@@ -54,6 +57,8 @@ struct Entity {
     explicit Entity(uint32_t handle, CardKind cardKind, Vec2 pos, float width, float height, float hoverThreshold = 3.0f, float pressThreshold = 1.5f)
         : status_( {handle, EntityKind::Card, cardKind, PlayerKind::Null, Box(pos, width, height), hoverThreshold, pressThreshold}) {}
     
-    explicit Entity(uint32_t handle, PlayerKind playerKind, Vec2 pos, float width, float height, float hoverThreshold = 3.0f, float pressThreshold = 1.5f)
-        : status_( {handle, EntityKind::Player, CardKind::Null, playerKind, Box(pos, width, height), hoverThreshold, pressThreshold}) {}
+    explicit Entity(uint32_t handle, PlayerKind playerKind, Vec2 pos, float width, float height, bool isAttack = true, float negativeResistance = 1.0f, float hoverThreshold = 3.0f, float pressThreshold = 1.5f)
+        : isAttack_(isAttack), 
+        negativeResistance_(negativeResistance),
+        status_( {handle, EntityKind::Player, CardKind::Null, playerKind, Box(pos, width, height), hoverThreshold, pressThreshold}) {}
 };

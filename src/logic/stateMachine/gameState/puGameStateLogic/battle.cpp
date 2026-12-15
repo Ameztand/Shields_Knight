@@ -94,7 +94,7 @@ uint32_t Battle::spawnCard(BattleContext &ctx, CardKind kind, const Vec2& pos, c
     return handle;
 }
 
-uint32_t Battle::spawnPlayer(BattleContext &ctx, PlayerKind kind, const Vec2& pos, int hpMax, float shieldMax)
+uint32_t Battle::spawnPlayer(BattleContext &ctx, PlayerKind kind, const Vec2& pos, int hpMax, float shieldMax, bool isAttack, float negativeResistance)
 {
     const uint32_t handle = ctx.entityPool.registerEntitys(kind, pos, 225.f, 400.f);
     Entity* e = ctx.entityPool.getEntityRef(handle);
@@ -102,6 +102,8 @@ uint32_t Battle::spawnPlayer(BattleContext &ctx, PlayerKind kind, const Vec2& po
     e->shieldMax_ = shieldMax;
     e->hp_ = hpMax;
     e->shield_ = (int)(shieldMax * hpMax);
+    e->isAttack_ = isAttack;
+    e->negativeResistance_ = negativeResistance;
     return handle;
 }
 
@@ -252,11 +254,33 @@ void Battle::settleACard(BattleContext &ctx)
     if(Entity* e = ctx.entityPool.getEntityRef(selectedPlayerID_))
     {
         e->hp_ -= res.targetHpDelta;
-        e->shield_ -= res.targetShieldDelta;
-        if(e->hp_ <= 0) e->hp_ = 0;//生命值不能小于0
-        if(e->shield_ <= 0) e->shield_ = 0;//护盾值不能小于0
+        if(e->hp_ <= 0) e->hp_ = 0;//生命值不能小于0（设置死亡？）
 
-        std::cout << "结算后生命值/护盾值" << e->hp_ << "/" << e->shield_ << std::endl;
+
+        if(e->isBreak_) {
+            e->breakCnt_--;
+            if(e->breakCnt_ <= 0) {
+                e->isBreak_ = false;
+                std::cout << "-本回合结束后僵直恢复" << std::endl;
+                e->shieldMax_ = e->shieldMax_ * 0.8f;
+                e->shield_ = std::lround(e->shieldMax_ * e->hpMax_);//护盾值恢复
+            }
+        }else{
+            e->shield_ -= res.targetShieldDelta;//没破韧才能结算
+        }
+
+
+        if(e->shield_ <= 0 && !e->isBreak_) {//破韧瞬间
+            e->isBreak_ = true;
+            e->breakCnt_ = 1;
+            e->shield_ = 0;//护盾值不能小于0
+            std::cout << "-本次攻击为破韧瞬间" << std::endl;
+        }
+
+        std::cout << "-最终生命值/护盾值:" << e->hp_ << "/" << e->shield_ << std::endl;
+
+        if(e->isBreak_)std::cout << "-剩余僵直回合数:" << e->breakCnt_ << std::endl;
+        
 
         selectedCardID_  = 0;
         selectedPlayerID_ = 0;
@@ -273,9 +297,9 @@ void Battle::onEnter(BattleContext &ctx)
         addCard(ctx, handle);
     }
 
-    uint32_t handle = spawnPlayer(ctx, PlayerKind::testPlayer, {400.f, 400.f}, 10000, 0.8f);//设置生命值为100,护盾最大值为100
+    uint32_t handle = spawnPlayer(ctx, PlayerKind::testPlayer, {400.f, 400.f}, 10000, 0.8f, false, 1.0f);//设置生命值为100,护盾最大值为100
     addPlayer(ctx, handle);
-    handle = spawnPlayer(ctx, PlayerKind::testPlayer, {1520.f, 400.f}, 10000, 0.8f);//设置生命值为100,护盾最大值为100
+    handle = spawnPlayer(ctx, PlayerKind::testPlayer, {1520.f, 400.f}, 10000, 0.8f, true, 1.0f);//设置生命值为100,护盾最大值为100
     addPlayer(ctx, handle);
 
     phase_ = Phase::Setup;

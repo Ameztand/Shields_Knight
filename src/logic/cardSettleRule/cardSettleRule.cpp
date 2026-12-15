@@ -1,6 +1,5 @@
 #include "cardSettleRule.h"
 
-#include "include/cardKind.h"
 #include "logic/entity/entityStore.h"
 
 #include <cmath>
@@ -11,21 +10,31 @@
 namespace{
     float allocDefault(const SettleView& targetAttribute)
     {
-        if (targetAttribute.nowShield <= 0) {
-            return 0.5f / targetAttribute.nowThreshold;//视为0血
+        if (targetAttribute.isBreak) {
+            return 0.5f / (targetAttribute.nowThreshold + 0.25f);//视为0血//破韧视为+125%负抗性
         }else{
             return (0.5f + targetAttribute.hpPct * 0.5f) / targetAttribute.nowThreshold;
         }
     }
 
-    int hpDamageDefault(int atk, float alloc)
+    int hpDamageDefault(SettleView view, int atk, float alloc)
     {
+        if(!view.isAttack && view.isBreak) {
+            //防御态额外减伤
+            float resistance = alloc;
+            resistance += (view.originalShieldMax * 0.8f * 0.25f);
+            if(resistance > 0.5f) resistance = 0.5f;//最大减伤50%
+            return std::lround((1.f - resistance) * atk);
+        }
+
+        //攻击态正常减,或者没有破韧的防御态
         return std::lround((1.f - alloc) * atk);
     }
 
-    int shieldDamageDefault(float nowThreshold, int atk, float alloc)
+    int shieldDamageDefault(SettleView view, int atk, float alloc)
     {
-        return std::lround(alloc / nowThreshold * atk);
+        if(view.isBreak) return 0;//破韧瞬间不结算
+        return std::lround(alloc / view.nowThreshold * atk);
     }
 }
 

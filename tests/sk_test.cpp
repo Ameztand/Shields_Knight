@@ -23,7 +23,7 @@ int main()
 
     // 再喂数据：每回合 7 个 tick
     std::cout << "===== sk_test: start =====\n" << std::endl;
-    for (int round = 1; round <= 10; ++round) {
+    for (int round = 1; round <= 30; ++round) {
         intent = {}; battle.tick(ctx);   // tick1 Setup：摸牌
         intent = {}; battle.tick(ctx);   // tick2 Start：手牌入列
 
