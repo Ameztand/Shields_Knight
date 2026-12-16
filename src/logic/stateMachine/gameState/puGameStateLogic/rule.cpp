@@ -43,7 +43,7 @@ SettleResult settleAOneSkill(const Entity& card, const Entity& source, const Ent
     view.isBreak = target.isBreak_;//是否破韧
     view.isAttack = target.isAttack_;//是否攻击态
 
-    std::cout << "-角色Handle:" << target.status_.handle << std::endl;
+    std::cout << "-受击Handle:" << target.status_.handle << std::endl;
     std::cout << "-当前负抗性:" << view.nowThreshold << std::endl;
     
 

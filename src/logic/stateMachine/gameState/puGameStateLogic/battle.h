@@ -105,5 +105,10 @@ public:
     uint32_t getActivingPlayerID() const { return roundOrder_[roundIndex_]; }//获取当前行动角色ID
     bool isAllyActiving() const { return activingAllyID_ != 0; }
 
+    void isNoTUseAIBehaviorTree() { bt.stop(); }
+    void setSelectedCardID(uint32_t cardID) { selectedCardID_ = cardID; }//警告！仅tests使用
+    void setSelectedPlayerID(uint32_t playerID) { selectedPlayerID_ = playerID; }//警告！仅tests使用
+    void printState(BattleContext& ctx);
+
     //获取回合数？
 };

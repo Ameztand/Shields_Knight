@@ -196,7 +196,7 @@ void Battle::phaseSetup(BattleContext &ctx)
 
     if(roundIndex_ == 0){
         bout_ ++;
-        std::cout << "===== 第" << bout_ << "回合 =====" << std::endl;
+        std::cout << "===== 第" << bout_ << "回合 =====\n" << std::endl;
     }
 
 
@@ -217,7 +217,7 @@ void Battle::phaseSetup(BattleContext &ctx)
     //摸牌阶段
     const int maxCardNum = 12;//后续进配置表
     const int nowDrawnNum = 2;//取值范围为2-5
-    if(cards_.size() < maxCardNum){
+    if(getActivingPlayerCards().size() < maxCardNum){
         for(int i = 0; i < nowDrawnNum; i++)
         {
             //不是玩家，把手牌隐藏
@@ -238,7 +238,7 @@ void Battle::phaseStart(BattleContext &ctx)
 
     //添加手牌（临时按照多出的销毁）
     //const int len = cardBuffer_.size();//这个不进缓冲区捏~
-    while(cards_.size() < maxCardNum && !cardBuffer_.empty()){
+    while(getActivingPlayerCards().size() < maxCardNum && !cardBuffer_.empty()){
         addCard(ctx, cardBuffer_.front(), roundOrder_[roundIndex_]);
         cardBuffer_.pop();
     }
@@ -258,43 +258,29 @@ void Battle::phaseStart(BattleContext &ctx)
 void Battle::phaseActive(BattleContext &ctx)
 {
     //检查按钮判断
-    if(ctx.intent.isClickTESTButton){
-        //std::cout << "dt = " << stateCtx.dt << "\n" << "now phase = " << (int)(getPhase()) << std::endl;
-        std::cout << "== 调试 ==" << std::endl;
-        std::cout << "EntityHandles:\n[ " ;
-        int cnt = 0;
-        for(const auto& ety : ctx.entityPool.getAllEntitys()){
-            std::cout << ety.status_.handle << " ";
-            cnt++;
-            if(cnt >= 10){
-                cnt = 0;
-                std::cout <<"]\n[ ";
-            }
-        }
-        std::cout << "]" << std::endl;
-            
-        std::cout << "CardHandles:\n[ " ;
-        cnt = 0;
-        for(const auto& card : getActivingPlayerCards()){
-            std::cout << ctx.entityPool.getEntityRef(card)->status_.handle << " ";
-            cnt++;
-            if(cnt >= 10){
-                cnt = 0;
-                std::cout <<"]\n[ ";
-            }
-        }
-        std::cout << "]\n" << std::endl;
-    }
+    if(ctx.intent.isClickTESTButton) printState(ctx);
 
-    if(const Entity* e = ctx.entityPool.getEntity(getActivingPlayerID())){
+    //处理破韧
+    if(Entity* e = ctx.entityPool.getEntityRef(getActivingPlayerID())){
         if(e->isBreak_) {
-            std::cout << "-破韧僵直跳过本回合" << std::endl;
-            setPhase(Phase::End);
+            if(e->breakCnt_ <= 0) {
+                e->isBreak_ = false;
+                e->shieldMax_ = e->shieldMax_ * 0.8f;
+                e->shield_ = std::lround(e->shieldMax_ * e->hpMax_);//护盾值恢复
+                std::cout << "-角色" << e->status_.handle << "僵直恢复" << std::endl;
+            }else{
+                std::cout << "-破韧僵直跳过本回合" << std::endl;
+                std::cout << "-剩余僵直回合数:" << e->breakCnt_ << std::endl;
+                e->breakCnt_--;
+            }
+            updatePhase();//跳过结算步骤
+            updatePhase();
+            return;
         }
     }
 
     //临时ai行动
-    if(!isAllyActiving()){
+    if(!isAllyActiving() && bt.isEnabled()){
         selectedPlayerID_ = allys_.front();
         selectedCardID_ = bt.test(getActivingPlayerCards());
         updatePhase();
@@ -349,11 +335,11 @@ void Battle::phaseEnd(BattleContext& ctx)
         }
     }
 
+    printState(ctx);
+
     selectedCardID_  = 0;
     selectedPlayerID_ = 0;
 
-    //增加回合数
-    //bout_++;
     
     //更新状态机
     updatePhase();
@@ -377,34 +363,16 @@ void Battle::settleACard(BattleContext &ctx)
     {
         e->hp_ -= res.targetHpDelta;
         if(e->hp_ <= 0) e->hp_ = 0;//生命值不能小于0（设置死亡？）
-
-
-        if(e->isBreak_) {
-            e->breakCnt_--;
-            if(e->breakCnt_ <= 0) {
-                e->isBreak_ = false;
-                std::cout << "-本回合结束后僵直恢复" << std::endl;
-                e->shieldMax_ = e->shieldMax_ * 0.8f;
-                e->shield_ = std::lround(e->shieldMax_ * e->hpMax_);//护盾值恢复
-            }
-        }else{
-            e->shield_ -= res.targetShieldDelta;//没破韧才能结算
-        }
-
+        if(!e->isBreak_) e->shield_ -= res.targetShieldDelta;//没破韧才能结算
 
         if(e->shield_ <= 0 && !e->isBreak_) {//破韧瞬间
             e->isBreak_ = true;
             e->breakCnt_ = 1;
-            e->shield_ = 0;//护盾值不能小于0
-            std::cout << "-本次攻击为破韧瞬间" << std::endl;
+            e->shield_ = 0;
+            std::cout << "受击角色" << e->status_.handle << "在本回合为破韧瞬间" << std::endl;
         }
 
         std::cout << "-最终生命值/护盾值:" << e->hp_ << "/" << e->shield_ << std::endl;
-
-        if(e->isBreak_)std::cout << "-剩余僵直回合数:" << e->breakCnt_ << std::endl;
-        
-
-        
     }
 }
 
@@ -464,4 +432,33 @@ const std::vector<uint32_t> &Battle::getActivingPlayerCards() const
     int index = getPlayerIndex(getActivingPlayerID());
     if(index < 0)std::cout << "[ActivingPlayerCards]: index:" << index << std::endl;
     return cards_[index];
+}
+
+void Battle::printState(BattleContext& ctx)
+{
+    //std::cout << "dt = " << stateCtx.dt << "\n" << "now phase = " << (int)(getPhase()) << std::endl;
+    std::cout << "== 调试 ==" << std::endl;
+    std::cout << "EntityHandles:\n[ " ;
+    int cnt = 0;
+    for(const auto& ety : ctx.entityPool.getAllEntitys()){
+        std::cout << ety.status_.handle << " ";
+        cnt++;
+        if(cnt >= 10){
+            cnt = 0;
+            std::cout <<"]\n[ ";
+        }
+    }
+    std::cout << "]" << std::endl;
+            
+    std::cout << "CardHandles:\n[ " ;
+    cnt = 0;
+    for(const auto& card : getActivingPlayerCards()){
+        std::cout << ctx.entityPool.getEntityRef(card)->status_.handle << " ";
+        cnt++;
+        if(cnt >= 10){
+            cnt = 0;
+            std::cout <<"]\n[ ";
+        }
+    }
+    std::cout << "]\n" << std::endl;
 }

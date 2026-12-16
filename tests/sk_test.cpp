@@ -25,29 +25,52 @@ int main()
     const uint32_t enemy = battle.getEnemys()[0];
 
     const int bout = 15;//模拟15轮回合
+    battle.isNoTUseAIBehaviorTree();//不使用ai行为树
 
-    const int len = bout * (battle.getAllys().size() + battle.getEnemys().size());
 
     // 再喂数据：每回合 7 个 tick
     std::cout << "===== sk_test: start =====\n" << std::endl;
-    for (int round = 1; round <= len; ++round) {
-        // 左侧玩家
+    for (int round = 1; round <= bout; ++round) {
+        // 模拟主控玩家
         intent = {}; battle.tick(ctx);   // tick1 Setup：摸牌
         intent = {}; battle.tick(ctx);   // tick2 Start：手牌入列
 
-        const uint32_t card = battle.getActivingPlayerCards().front();   // 每回合的第一张手牌
+        const uint32_t allyCard = battle.getActivingPlayerCards().front();   // 每回合的第一张手牌
 
-        intent = {}; intent.click = true; intent.heldID = card;
+        intent = {}; intent.click = true; intent.heldID = allyCard;
         battle.tick(ctx);                // tick3 Active：选中这张牌
 
-        intent = {}; intent.click = true; intent.heldID = enemy;//ai行为树自动覆盖
-        battle.tick(ctx);                // tick4 Active：选中右侧玩家
+        intent = {}; intent.click = true; intent.heldID = enemy;
+        battle.tick(ctx);                // tick4 Active：选中右侧敌人
 
         intent = {}; intent.isUpdatePhase = true;
         battle.tick(ctx);                // tick5 Active：确认 → 进入 Settle
 
         intent = {}; battle.tick(ctx);   // tick6 Settle：结算
         intent = {}; battle.tick(ctx);   // tick7 End：收尾，回合数+1
+
+        // 模拟ai
+        intent = {}; battle.tick(ctx);   // tick1 Setup：摸牌
+        intent = {}; battle.tick(ctx);   // tick2 Start：手牌入列
+
+        const uint32_t enemyCard = battle.getActivingPlayerCards().front();   // 每回合的第一张手牌
+
+        intent = {}; battle.setSelectedCardID(enemyCard);battle.setSelectedPlayerID(ally);
+        battle.tick(ctx);                // tick3 Active：选中这张牌和选中左侧敌人
+
+        intent = {}; intent.isUpdatePhase = true;
+        battle.tick(ctx);                // tick4 Active：确认 → 进入 Settle
+
+        intent = {}; battle.tick(ctx);   // tick5 Settle：结算
+        intent = {}; battle.tick(ctx);   // tick6 End：收尾，回合数+1
+
+        // //打印当前状态
+        // while(battle.getPhase() != Phase::Active){
+        //     intent = {};
+        //     battle.tick(ctx);
+        // }
+        // intent = {}; intent.isClickTESTButton = true;
+        // battle.tick(ctx);
     }
     return 0;
 }
