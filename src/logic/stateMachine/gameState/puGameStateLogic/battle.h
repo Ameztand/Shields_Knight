@@ -2,8 +2,11 @@
 
 #include <cstdint>//为了uint32_t
 #include <vector>
+#include <array>
 #include <queue>
 #include <optional>
+
+#include "BehaviorTree.h"
 
 #include "include/common.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/phase.h"
@@ -22,36 +25,49 @@ private:
     size_t diffculty_ = 0;
     uint32_t bout_ = 0;
     Phase phase_ = Phase::Setup;
+
+    BehaviorTree bt;//临时ai行动树
+
+    // 本轮行动序列（速度降序）
     std::vector<uint32_t> roundOrder_;   // 本轮行动序列（速度降序）
     size_t   roundIndex_ = 0;            // 本轮走到第几个玩家
+    uint32_t activingAllyID_ = 0;        // 本轮行动玩家id，如果不是玩家是敌人就设置零
 
 
     uint32_t selectedCardID_  = 0;
     uint32_t selectedPlayerID_ = 0;
 
     std::queue<uint32_t> cardBuffer_;//上限五
-    std::vector<uint32_t> cards_;//手牌数组
-    std::vector<uint32_t> players_;//玩家数组
-    std::vector<uint32_t> enemys_;//敌对目标数组
+
+    //下标0-2为玩家，3-7为敌对目标
+    std::array<std::vector<uint32_t>, 8> cards_;//手牌数组
+
+
+    std::vector<uint32_t> allys_;//玩家数组（上限三）
+    std::vector<uint32_t> enemys_;//敌对目标数组（上限五）
 
 	
 
     void handleInput(BattleContext& ctx);
 
     void updatePhase() { phase_ = nextPhase(phase_); }
+    void setPhase(Phase phase) { phase_ = phase; }
 
-    void addCard(BattleContext& ctx, uint32_t id);
-    void addCardFormBuffer(BattleContext& ctx);//废弃
-    void removeCard(BattleContext& ctx, uint32_t id);
+    //获取角色索引
+    int getPlayerIndex(uint32_t playerHandle) const;
+
+    void addCard(BattleContext& ctx, uint32_t cardHandle, uint32_t targetPlayerHandle);
+    void removeCard(BattleContext& ctx, uint32_t cardHandle, uint32_t targetPlayerHandle);
     void addPlayer(BattleContext& ctx, uint32_t id, Team team);
     void removePlayer(BattleContext& ctx, uint32_t id);
 
     uint32_t spawnCard(BattleContext& ctx, const CardKind kind, const Vec2 pos, 
-                    Section section, int atk, int cnt);
+                    Section section, int atk, int cnt, bool enabled);
     uint32_t spawnPlayer(BattleContext& ctx, const PlayerKind kind, const Vec2 pos, 
                     Team team, int hpMax, float shieldMax, int speed, bool isAttack, float negativeResistance);
 
 
+    void handleRoundOrder(BattleContext& ctx);
     void updateRoundOrder(BattleContext& ctx);
 
 
@@ -79,11 +95,15 @@ public:
 
     Phase getPhase() const { return phase_; }
     
-    const std::vector<uint32_t>& getCards() const { return cards_; }
-    const std::vector<uint32_t>& getPlayers() const { return players_; }
+    const std::vector<uint32_t>& getActivingPlayerCards() const;
+    const std::vector<uint32_t>& getAllys() const { return allys_; }
     const std::vector<uint32_t>& getEnemys() const { return enemys_; }
+
     uint32_t getSelectedCardID() const { return selectedCardID_; }
     uint32_t getSelectedPlayerID() const { return selectedPlayerID_; }
+
+    uint32_t getActivingPlayerID() const { return roundOrder_[roundIndex_]; }//获取当前行动角色ID
+    bool isAllyActiving() const { return activingAllyID_ != 0; }
 
     //获取回合数？
 };

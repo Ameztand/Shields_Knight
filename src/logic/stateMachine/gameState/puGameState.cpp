@@ -81,7 +81,7 @@ void PuGame::handleIntent()
 
 void PuGame::updateCardLocation(StateContext& ctx)
 {
-    const std::vector<uint32_t>& cards = battle.getCards();
+    const std::vector<uint32_t>& cards = battle.getActivingPlayerCards();
     if(cards.empty())return;//没有手牌，无需更新//清理句柄?不要清理句柄
 
     const auto& er = entityInteract.getResult();
@@ -197,7 +197,7 @@ void PuGame::submitRender(LayerOut& out)
 
     //构建实体渲染顺序
     std::vector<uint32_t> handles;
-    for(auto& playerHandle : battle.getPlayers())
+    for(auto& playerHandle : battle.getAllys())
     {
         handles.push_back(playerHandle);
     }
@@ -205,7 +205,7 @@ void PuGame::submitRender(LayerOut& out)
     {
         handles.push_back(playerHandle);
     }
-    for(auto& cardHandle : battle.getCards())
+    for(auto cardHandle : battle.getActivingPlayerCards())
     {
         handles.push_back(cardHandle);
     }
@@ -215,6 +215,7 @@ void PuGame::submitRender(LayerOut& out)
     {
         const Entity* e = entityPool.getEntity(handle);
         if(!e) continue;
+        if(e->status_.kind == EntityKind::Card && !e->enabled_) continue;
 
         RenderDataItem item{ ItemType::Entity, (int)(e->status_.kind), e->status_.box };
 
@@ -257,7 +258,7 @@ void PuGame::submitRender(LayerOut& out)
         //血条调整(血条没有绑定到实体，先默认第一个为My)
         if(btc.btn.handle == ButtonHandle::PuGameMyHp){
             float HpOffset = 0.f;
-            if(const Entity* e = entityPool.getEntity(battle.getPlayers()[0]))
+            if(const Entity* e = entityPool.getEntity(battle.getAllys()[0]))
             {
                 HpOffset = 1.f - static_cast<float>(e->hp_) / static_cast<float>(e->hpMax_);
             }
@@ -275,7 +276,7 @@ void PuGame::submitRender(LayerOut& out)
         //灵条调整(灵条没有绑定到实体，先默认第一个为My)
         if(btc.btn.handle == ButtonHandle::PuGameMyShield){
             float ShieldOffset = 0.f;
-            if(const Entity* e = entityPool.getEntity(battle.getPlayers()[0]))
+            if(const Entity* e = entityPool.getEntity(battle.getAllys()[0]))
             {
                 ShieldOffset = 1.f - static_cast<float>(e->shield_) / static_cast<float>(e->shieldMax_ * e->hpMax_);
             }

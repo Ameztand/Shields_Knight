@@ -33,6 +33,8 @@ enum class Team { Ally, Enemy };
 struct Entity {
     EntityStatus status_;
 
+    bool enabled_ = true;//是否启用(包括是否被交互，是否渲染)
+
 
     //玩家数据
     Team team_ = Team::Ally;

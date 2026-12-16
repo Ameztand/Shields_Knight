@@ -27,7 +27,9 @@ inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetNormalButtonTab
     { {}, FitPolicy::Contain, colorOf(ColorKey::Green)}, // SelectLeft
     { {}, FitPolicy::Contain, colorOf(ColorKey::Green)}, // SelectMiddle, 
     { {}, FitPolicy::Contain, colorOf(ColorKey::Green)}, // SelectRight,
-    {}, {}, {}, // PauseResume, PauseRestart, PauseBackLobby,
+    {}, // PauseResume
+    {}, // PauseRestart
+    {}, // PauseBackLobby
     {}, // PuGameTest, 
     { {}, FitPolicy::Contain, colorOf(ColorKey::Green)},// PuGameConfirm
     { {}, FitPolicy::Contain, colorOf(ColorKey::Red)},// PuGameMyHp
@@ -51,7 +53,9 @@ inline constexpr std::array<AssetSpec, kButtonHandleCount> kAssetGaryButtonTable
     { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)}, // SelectLeft
     { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)}, // SelectMiddle, 
     { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)}, // SelectRight,
-    {}, {}, {}, // PauseResume, PauseRestart, PauseBackLobby,
+    {}, // PauseResume
+    {}, // PauseRestart
+    {}, // PauseBackLobby
     {}, // PuGameTest, 
     { {}, FitPolicy::Contain, colorOf(ColorKey::Gray)},// PuGameConfirm
     { {}, FitPolicy::Contain, colorOf(ColorKey::Red)},// PuGameMyHp
@@ -89,7 +93,10 @@ inline constexpr std::array<AssetSpec, kCardKindCount> kAssetCardTable {{
 // 玩家美术资源表
 inline constexpr std::array<AssetSpec, kPlayerKindCount> kAssetPlayerTable {{
     {}, //Null
-    { "./pic/testPlayer.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//testPlayer
+    { "./pic/testPlayer.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//Knight
+    { "./pic/testPlayer.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//Priest
+    { "./pic/testPlayer.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//Steward
+
 }};
 
 

@@ -37,7 +37,7 @@ void EntityInteract::tick(const MsgData &msg, const EntityStore &pool, float dt)
     //预选实体
     uint32_t hit = 0;
     for (const auto& ety : pool.getAllEntitys()){
-        if (ety.status_.box.contains(mouseVec2)) hit = ety.status_.handle;
+        if (ety.status_.box.contains(mouseVec2) && ety.enabled_) hit = ety.status_.handle;
     }
 
     //更新点击和拖拽状态

@@ -20,6 +20,7 @@ add_executable(sk_test
     ${SK_ROOT}/src/logic/stateMachine/gameState/puGameStateLogic/rule.cpp
     ${SK_ROOT}/src/logic/cardSettleRule/cardSettleRule.cpp
     ${SK_ROOT}/src/logic/entity/entityStore.cpp
+    ${SK_ROOT}/src/logic/stateMachine/gameState/puGameStateLogic/BehaviorTree.cpp
 )
 
 target_include_directories(sk_test PRIVATE
