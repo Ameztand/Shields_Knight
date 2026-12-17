@@ -87,14 +87,15 @@ inline constexpr std::array<AssetSpec, kBackgroundHandleCount> kAssetBackgroundT
 // 卡片美术资源表
 inline constexpr std::array<AssetSpec, kCardKindCount> kAssetCardTable {{
     {}, //Null
-    { "./pic/testAOneSkill.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//testAOneSkill
+    { "./pic/Evil.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//testAOneSkill
+    { "./pic/Sword&Flower.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//Sword
 }};
 
 // 玩家美术资源表
 inline constexpr std::array<AssetSpec, kPlayerKindCount> kAssetPlayerTable {{
     {}, //Null
-    { "./pic/testPlayer.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//Knight
-    { "./pic/testPlayer.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//Priest
+    { "./pic/knight.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//Knight
+    { "./pic/Priest.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//Priest
     { "./pic/testPlayer.png", FitPolicy::Stretch, colorOf(ColorKey::Red) },//Steward
 
 }};

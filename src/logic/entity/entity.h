@@ -33,6 +33,7 @@ enum class Team { Ally, Enemy };
 struct Entity {
     EntityStatus status_;
 
+    bool isAlive_ = true;//是否存活（这个表示血条是否空了）
     bool enabled_ = true;//是否启用(包括是否被交互，是否渲染)
 
 
@@ -62,7 +63,7 @@ struct Entity {
     explicit Entity(uint32_t handle, CardKind cardKind, Vec2 centerPos,
                     Section section, int atk, int cnt)
     : status_{ handle, EntityKind::Card, cardKind, PlayerKind::Null, 
-               Box(centerPos, 225.f, 400.f), 3.0f, 1.5f },
+               Box(centerPos, 300.f, 400.f), 3.0f, 1.5f },
       section_(section),
       atk_(atk),
       cnt_(cnt)
@@ -71,7 +72,7 @@ struct Entity {
     explicit Entity(uint32_t handle, PlayerKind playerKind, Vec2 centerPos,
                 Team team, int hpMax, float shieldMax, int speed)
     : status_{ handle, EntityKind::Player, CardKind::Null, playerKind,
-               Box(centerPos, 225.f, 400.f), 3.0f, 1.5f },
+               Box(centerPos, 450.f, 600.f), 3.0f, 1.5f },
       team_(team),
       hp_(hpMax),
       hpMax_(hpMax),

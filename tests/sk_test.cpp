@@ -24,7 +24,7 @@ int main()
     const uint32_t ally = battle.getAllys()[0];
     const uint32_t enemy = battle.getEnemys()[0];
 
-    const int bout = 15;//模拟15轮回合
+    const int bout = 25;//模拟15轮回合
     battle.isNoTUseAIBehaviorTree();//不使用ai行为树
 
 

@@ -6,9 +6,7 @@ enum class CardKind
 {
     Null,
     testAOneSkill,
-    testATwoSkill,
-    testAThreeSkill,
-    testBOneSkill,
+    Sword,
     COUNT
 };
 

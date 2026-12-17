@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "BehaviorTree.h"
+#include "buffSystem.h"
 
 #include "include/common.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/phase.h"
@@ -15,10 +16,10 @@
 #include "include/cardKind.h"
 #include "include/playerKind.h"
 
+#include "logic/entity/entityStore.h"//为了Team
+
 struct BattleContext;
 struct Section;          // 这里只用到 const Section& 形参，不需要完整定义
-
-enum class Team;
 
 class Battle {
 private:
@@ -26,7 +27,11 @@ private:
     uint32_t bout_ = 0;
     Phase phase_ = Phase::Setup;
 
+    bool gameOver_ = false;
+    Team gameVictory_ = Team::Ally;
+
     BehaviorTree bt;//临时ai行动树
+    BuffSystem buffSystem_;//buff系统
 
     // 本轮行动序列（速度降序）
     std::vector<uint32_t> roundOrder_;   // 本轮行动序列（速度降序）
@@ -37,14 +42,13 @@ private:
     uint32_t selectedCardID_  = 0;
     uint32_t selectedPlayerID_ = 0;
 
-    std::queue<uint32_t> cardBuffer_;//上限五
-
-    //下标0-2为玩家，3-7为敌对目标
-    std::array<std::vector<uint32_t>, 8> cards_;//手牌数组
-
-
     std::vector<uint32_t> allys_;//玩家数组（上限三）
     std::vector<uint32_t> enemys_;//敌对目标数组（上限五）
+
+    std::queue<uint32_t> cardBuffer_;//上限五
+    //下标0-2为玩家，3-7为敌对目标
+    std::array<std::vector<uint32_t>, 8> cards_;//手牌数组
+    std::array<std::vector<uint32_t>, 8> buffs_;//buff数组
 
 	
 
@@ -65,6 +69,9 @@ private:
                     Section section, int atk, int cnt, bool enabled);
     uint32_t spawnPlayer(BattleContext& ctx, const PlayerKind kind, const Vec2 pos, 
                     Team team, int hpMax, float shieldMax, int speed, bool isAttack, float negativeResistance);
+
+    void addBuff(BattleContext& ctx, BuffView buffView, uint32_t targetPlayerHandle);
+    void removeBuff(BattleContext& ctx, uint32_t buffHandle, uint32_t targetPlayerHandle);
 
 
     void handleRoundOrder(BattleContext& ctx);
@@ -104,6 +111,9 @@ public:
 
     uint32_t getActivingPlayerID() const { return roundOrder_[roundIndex_]; }//获取当前行动角色ID
     bool isAllyActiving() const { return activingAllyID_ != 0; }
+
+    const std::vector<uint32_t>& getBuffs(uint32_t playerHandle) const;
+    void addBuff(uint32_t buffHandle, uint32_t targetPlayerHandle);
 
     void isNoTUseAIBehaviorTree() { bt.stop(); }
     void setSelectedCardID(uint32_t cardID) { selectedCardID_ = cardID; }//警告！仅tests使用
