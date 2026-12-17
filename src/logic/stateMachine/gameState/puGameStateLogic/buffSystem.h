@@ -21,6 +21,17 @@ struct Buff{
     int duration;//持续时间(单位:回合)
 };
 
+enum class BuffOverlay{
+    Null,
+    Independent,//独立
+    Level,//叠加等级不加时间
+    Duration,//叠加时间不加等级
+    Replace,//替换（覆盖旧的）
+    // SelectUp,//等级和时间都取大值
+    // SelectDown,//等级和时间都取小值
+    Count
+};
+
 
 class BuffSystem{
 private:
@@ -38,4 +49,7 @@ public:
     
     const Buff* getBuff(uint32_t buffHandle) const;
     bool updateBuff(uint32_t buffHandle);//单独更新
+
+    BuffOverlay getOverlay(BuffType type) const;
+    void overlayBuff(uint32_t beLeftBuffHandle, BuffView view, BuffOverlay overlay);
 };

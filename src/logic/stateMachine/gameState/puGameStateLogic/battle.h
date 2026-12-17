@@ -9,6 +9,8 @@
 #include "BehaviorTree.h"
 #include "buffSystem.h"
 
+#include "rule.h"//为了WantToAddBuff
+
 #include "include/common.h"
 #include "logic/stateMachine/gameState/puGameStateLogic/phase.h"
 #include "logic/contract/layerOut.h"
@@ -20,6 +22,14 @@
 
 struct BattleContext;
 struct Section;          // 这里只用到 const Section& 形参，不需要完整定义
+
+struct Event {
+    uint32_t FromPlayerHandle;//事件发起玩家handle
+
+    //临时
+    std::vector<WantToAddBuff> wantToAddBuffs;//需要添加的新buff
+    std::vector<uint32_t> wantToUpdateBuffs;//需要更新的buff，后续走消息队列?
+};
 
 class Battle {
 private:
@@ -49,6 +59,9 @@ private:
     //下标0-2为玩家，3-7为敌对目标
     std::array<std::vector<uint32_t>, 8> cards_;//手牌数组
     std::array<std::vector<uint32_t>, 8> buffs_;//buff数组
+
+
+    std::vector<Event> events_;//事件数组
 
 	
 
@@ -113,7 +126,7 @@ public:
     bool isAllyActiving() const { return activingAllyID_ != 0; }
 
     const std::vector<uint32_t>& getBuffs(uint32_t playerHandle) const;
-    void addBuff(uint32_t buffHandle, uint32_t targetPlayerHandle);
+    void addBuff(BuffView buffView, uint32_t targetPlayerHandle);
 
     void isNoTUseAIBehaviorTree() { bt.stop(); }
     void setSelectedCardID(uint32_t cardID) { selectedCardID_ = cardID; }//警告！仅tests使用

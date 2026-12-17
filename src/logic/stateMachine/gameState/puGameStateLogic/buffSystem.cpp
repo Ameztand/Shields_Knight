@@ -38,6 +38,7 @@ bool BuffSystem::updateBuff(int index)
     buffs_[index].duration--;
     if(buffs_[index].duration <= 0)
     {
+        std::cout << "Buff " << buffs_[index].status.handle << " expired\n";
         return removeBuff(index);
     }
 
@@ -49,7 +50,8 @@ uint32_t BuffSystem::appendBuff(BuffView view)
     if(view.type == BuffType::None) return 0;
 
     Buff buff;
-    buff.status.handle = handle_; handle_++;
+    handle_++;//先自增handle再赋值
+    buff.status.handle = handle_; 
     buff.status.type = view.type;
     buff.level = view.level;
     buff.duration = view.duration;
@@ -80,4 +82,51 @@ bool BuffSystem::updateBuff(uint32_t buffHandle)
 {
     int index = getBuffIndex(buffHandle);
     return updateBuff(index);
+}
+
+BuffOverlay BuffSystem::getOverlay(BuffType type) const
+{
+    //查表，现在先暂时写死
+    if(type == BuffType::None) return BuffOverlay::Null;
+    if(type == BuffType::AttackPower) return BuffOverlay::Level;
+    return BuffOverlay::Independent;
+}
+
+void BuffSystem::overlayBuff(uint32_t beLeftBuffHandle, BuffView view, BuffOverlay overlay)
+{
+    if(overlay == BuffOverlay::Null) return;
+
+    switch(overlay)
+    {
+    case BuffOverlay::Duration:
+    {
+        //持续时间叠加
+        int index = getBuffIndex(beLeftBuffHandle);
+        if(index < 0) return;
+
+        buffs_[index].duration += view.duration;
+        break;
+    }
+    case BuffOverlay::Level:
+    {
+        //独立叠加
+        int index = getBuffIndex(beLeftBuffHandle);
+        if(index < 0) return;
+
+        buffs_[index].level += view.level;
+        break;
+    }
+    case BuffOverlay::Replace:
+    {
+        //替换
+        int index = getBuffIndex(beLeftBuffHandle);
+        if(index < 0) return;
+
+        buffs_[index].duration = view.duration;
+        buffs_[index].level = view.level;
+        break;
+    }
+    default:
+        break;
+    }
 }
