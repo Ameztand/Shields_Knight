@@ -15,7 +15,7 @@ struct Section{
 };
 
 struct EntityStatus{
-    uint32_t handle; // 0 = 无效,spawn 时分配，之后永不改//第三次了不要加const!!!!!
+    uint32_t handle = 0; // 0 = 无效,spawn 时分配，之后永不改//第三次了不要加const!!!!!
     EntityKind kind = EntityKind::Null;
 
     //二选一

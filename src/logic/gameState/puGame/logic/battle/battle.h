@@ -20,6 +20,8 @@
 
 #include "logic/entity/entityStore.h"//为了Team
 
+#include "logic/gameState/puGame/logic/card/cardStore.h"
+
 struct BattleContext;
 struct Section;          // 这里只用到 const Section& 形参，不需要完整定义
 
@@ -41,7 +43,9 @@ private:
     Team gameVictory_ = Team::Ally;
 
     BehaviorTree bt;//临时ai行动树
+
     BuffSystem buffSystem_;//buff系统
+    CardStore cardStore_;////手牌系统
 
     // 本轮行动序列（速度降序）
     std::vector<uint32_t> roundOrder_;   // 本轮行动序列（速度降序）
@@ -55,9 +59,6 @@ private:
     std::vector<uint32_t> allys_;//玩家数组（上限三）
     std::vector<uint32_t> enemys_;//敌对目标数组（上限五）
 
-    std::queue<uint32_t> cardBuffer_;//上限五
-    //下标0-2为玩家，3-7为敌对目标
-    std::array<std::vector<uint32_t>, 8> cards_;//手牌数组
     std::array<std::vector<uint32_t>, 8> buffs_;//buff数组
 
 
@@ -73,13 +74,9 @@ private:
     //获取角色索引
     int getPlayerIndex(uint32_t playerHandle) const;
 
-    void addCard(BattleContext& ctx, uint32_t cardHandle, uint32_t targetPlayerHandle);
-    void removeCard(BattleContext& ctx, uint32_t cardHandle, uint32_t targetPlayerHandle);
     void addPlayer(BattleContext& ctx, uint32_t id, Team team);
     void removePlayer(BattleContext& ctx, uint32_t id);
 
-    uint32_t spawnCard(BattleContext& ctx, const CardKind kind, const Vec2 pos, 
-                    Section section, int atk, int cnt, bool enabled);
     uint32_t spawnPlayer(BattleContext& ctx, const PlayerKind kind, const Vec2 pos, 
                     Team team, int hpMax, float shieldMax, int speed, bool isAttack, float negativeResistance);
 
@@ -134,4 +131,5 @@ public:
     void printState(BattleContext& ctx);
 
     //获取回合数？
+    explicit Battle(EntityStore& entityStore) : cardStore_(entityStore) {}
 };

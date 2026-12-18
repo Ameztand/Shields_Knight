@@ -17,7 +17,7 @@ int main()
     EntityStore pool;//pool.initEntityStore();
     InteractIntent intent{};//构造的数据放这里
     BattleContext ctx{intent, pool};
-    Battle battle;
+    Battle battle(pool);
     battle.onEnter(ctx);
 
     // players_[0] = 左侧玩家 (400,400)；players_[1] = 右侧 (1520,400)

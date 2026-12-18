@@ -24,7 +24,7 @@ private:
     EntityInteract entityInteract;
     InteractIntent intent;
 
-    Battle battle;
+    Battle battle{entityPool};
 
     void handleInput(StateContext& ctx);//会更新悬停所以不带const
     void handleIntent();

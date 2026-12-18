@@ -62,33 +62,6 @@ int Battle::getPlayerIndex(uint32_t playerHandle) const
     return -1;
 }
 
-void Battle::addCard(BattleContext &ctx, uint32_t cardHandle, uint32_t targetPlayerHandle)
-{
-    int playerIndex = getPlayerIndex(targetPlayerHandle);
-    if(playerIndex == -1) return;
-
-    auto& cards = cards_[playerIndex];
-
-    // 按 section 升序（先 x 后 y）；相等键由 upper_bound 插到已有相等元素之后
-    auto sectionLess = [&](uint32_t a, uint32_t b) {
-        const Section& sa = ctx.entityPool.getEntityRef(a)->section_;
-        const Section& sb = ctx.entityPool.getEntityRef(b)->section_;
-        return sa.x != sb.x ? sa.x < sb.x : sa.y < sb.y;
-    };
-    cards.insert(std::upper_bound(cards.begin(), cards.end(), cardHandle, sectionLess), cardHandle);
-}
-
-void Battle::removeCard(BattleContext &ctx, uint32_t cardHandle, uint32_t targetPlayerHandle)
-{
-    int playerIndex = getPlayerIndex(targetPlayerHandle);
-    if(playerIndex == -1) return;
-
-    auto& cards = cards_[playerIndex];
-    
-    auto it = std::find(cards.begin(), cards.end(), cardHandle);
-    if (it != cards.end()) cards.erase(it);
-}
-
 void Battle::addPlayer(BattleContext &ctx, uint32_t id, Team team)
 {
     if(team == Team::Ally){
@@ -100,14 +73,6 @@ void Battle::addPlayer(BattleContext &ctx, uint32_t id, Team team)
 
 void Battle::removePlayer(BattleContext &ctx, uint32_t id)
 {
-}
-
-uint32_t Battle::spawnCard(BattleContext &ctx, const CardKind kind, const Vec2 pos, Section section, int atk, int cnt, bool enabled)
-{
-    const uint32_t handle = ctx.entityPool.registerEntitys(kind, pos, section, atk, cnt);
-    Entity* e = ctx.entityPool.getEntityRef(handle);
-    e->enabled_ = enabled;
-    return handle;
 }
 
 uint32_t Battle::spawnPlayer(BattleContext &ctx, const PlayerKind kind, const Vec2 pos, Team team, int hpMax, float shieldMax, int speed, bool isAttack, float negativeResistance)
@@ -264,8 +229,6 @@ void Battle::phaseSetup(BattleContext &ctx)
         bout_ ++;
         std::cout << "===== 第" << bout_ << "回合 =====\n" << std::endl;
     }
-
-
     std::cout << "===== 角色" << roundOrder_[roundIndex_] << "行动 =====" << std::endl;
 
     //本轮是玩家，把手牌显示
@@ -287,8 +250,8 @@ void Battle::phaseSetup(BattleContext &ctx)
         for(int i = 0; i < nowDrawnNum; i++)
         {
             //不是玩家，把手牌隐藏
-            uint32_t handle = spawnCard(ctx, CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000, 9, isAllyActiving());//设置护盾区间
-            cardBuffer_.push(handle);
+            CardView view = {CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000, 9, isAllyActiving()};
+            cardStore_.registerCardToBuffer(view);
         }
     }
 
@@ -300,23 +263,8 @@ void Battle::phaseStart(BattleContext &ctx)
     std::cout << "start" << std::endl;
 
     //选牌阶段(目前是添加手牌)
-    const int maxCardNum = 12;//后续进配置表
-
     //添加手牌（临时按照多出的销毁）
-    //const int len = cardBuffer_.size();//这个不进缓冲区捏~
-    while(getActivingPlayerCards().size() < maxCardNum && !cardBuffer_.empty()){
-        addCard(ctx, cardBuffer_.front(), roundOrder_[roundIndex_]);
-        cardBuffer_.pop();
-    }
-    //cardBuffer_.clear();//不可以直接清！
-    while(!cardBuffer_.empty()){
-        ctx.entityPool.deleteEntitys(cardBuffer_.front());
-        cardBuffer_.pop();
-    }
-
-
-    //添加手牌
-    //addCardFormBuffer(ctx);
+    cardStore_.addCard(getActivingPlayerID());
     
     updatePhase();
 }
@@ -380,12 +328,8 @@ void Battle::phaseEnd(BattleContext& ctx)
     {
         if(e->status_.kind == EntityKind::Card)
         {
-            removeCard(ctx, held, roundOrder_[roundIndex_]);
-            //清理实体
-            ctx.entityPool.deleteEntitys(held);
-            //清理引用
-            //removeCard(ctx, held, roundOrder_[roundIndex_]);
-            //清理选中
+            //清理手牌（自动清理实体）
+            cardStore_.removeCard(held, getActivingPlayerID());
             selectedCardID_ = 0;
         }
     }
@@ -518,24 +462,26 @@ void Battle::settleACard(BattleContext &ctx)
 
 void Battle::onEnter(BattleContext &ctx)
 {
-    *this = Battle{};//?
+    //*this = Battle(ctx.entityPool);//?
 
     uint32_t playerHandle = spawnPlayer(ctx, PlayerKind::Knight, {300.f, 400.f}, Team::Ally, 10000, 0.8f, 150, false, 1.0f);//设置生命值为100,护盾最大值为100
     addPlayer(ctx, playerHandle, Team::Ally);
     for(int i=0; i<4; i++){
         //生成卡牌,初始位置暂时乱填，后面兼容选牌，选完牌再调整位置
-        uint32_t cardHandle = spawnCard(ctx, CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000, 9, true);//设置护盾区间
-        addCard(ctx, cardHandle ,playerHandle);
+        CardView view = {CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000, 9, true};
+        cardStore_.registerCardToBuffer(view);
     }
+    cardStore_.addCard(playerHandle);
 
 
     playerHandle = spawnPlayer(ctx, PlayerKind::Priest, {1620.f, 400.f}, Team::Enemy, 10000, 0.8f, 100, true, 1.0f);//设置生命值为100,护盾最大值为100
     addPlayer(ctx, playerHandle, Team::Enemy);
     for(int i=0; i<4; i++){
         //生成卡牌,初始位置暂时乱填，后面兼容选牌，选完牌再调整位置
-        uint32_t cardHandle = spawnCard(ctx, CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000, 9, false);//设置护盾区间
-        addCard(ctx, cardHandle, playerHandle);
+        CardView view = {CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000, 9, false};
+        cardStore_.registerCardToBuffer(view);
     }
+    cardStore_.addCard(playerHandle);
 
     //updateRoundOrder(ctx);
     roundIndex_ = roundOrder_.size();//设置魔数触发状态机自己重排
@@ -571,12 +517,12 @@ void Battle::tick(BattleContext &ctx)
     handlePhase(ctx);
 }
 
-const std::vector<uint32_t> &Battle::getActivingPlayerCards() const
+const std::vector<uint32_t>& Battle::getActivingPlayerCards() const
 {
     //由其他地方保证玩家索引有效！删除玩家函数保证更新行动条索引
     int index = getPlayerIndex(getActivingPlayerID());
     if(index < 0)std::cout << "[ActivingPlayerCards]: index:" << index << std::endl;
-    return cards_[index];
+    return cardStore_.getCardsRef(getActivingPlayerID());//输入0返回空手牌
 }
 
 const std::vector<uint32_t> &Battle::getBuffs(uint32_t playerHandle) const
