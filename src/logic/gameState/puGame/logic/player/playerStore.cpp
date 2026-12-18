@@ -3,13 +3,13 @@
 #include <iostream>
 #include <algorithm>
 
-bool PlayerStore::addPlayer(PlayerView view, Team team)
+uint32_t PlayerStore::addPlayer(PlayerView view, Team team)
 {
     const uint32_t handle = pool_.registerEntitys(view.kind, view.center, team, view.hpMax, view.shieldMax, view.speed);
     if(handle == 0) {
         //注册失败
         std::cout << "PlayerStore::addPlayer: registerEntitys failed" << std::endl;
-        return false;
+        return 0;
     }
     Entity* e = pool_.getEntityRef(handle);
     e->hp_ = view.hpMax;
@@ -25,7 +25,7 @@ bool PlayerStore::addPlayer(PlayerView view, Team team)
         enemys_.push_back(handle);
     }
 
-    return true;
+    return handle;
 }
 
 bool PlayerStore::removePlayer(uint32_t playerHandle)
@@ -47,7 +47,7 @@ bool PlayerStore::removePlayer(uint32_t playerHandle)
     }else{
         std::cout << "PlayerStore::removePlayer: player not found" << std::endl;
     }
-    
+
     return false;
 }
 

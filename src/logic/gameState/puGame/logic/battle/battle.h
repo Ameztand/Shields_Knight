@@ -52,12 +52,9 @@ private:
     size_t   roundIndex_ = 0;            // 本轮走到第几个玩家
     uint32_t activingAllyID_ = 0;        // 本轮行动玩家id，如果不是玩家是敌人就设置零
 
-
+    
     uint32_t selectedCardID_  = 0;
     uint32_t selectedPlayerID_ = 0;
-
-    std::array<std::vector<uint32_t>, 8> buffs_;//buff数组
-
 
     std::vector<Event> events_;//事件数组
 
@@ -109,12 +106,14 @@ public:
     bool isAllyActiving() const { return activingAllyID_ != 0; }
 
     void isNoTUseAIBehaviorTree() { bt.stop(); }
-    // void setSelectedCardID(uint32_t cardID) { selectedCardID_ = cardID; }//警告！仅tests使用
-    // void setSelectedPlayerID(uint32_t playerID) { selectedPlayerID_ = playerID; }//警告！仅tests使用
+    void setSelectedCardID(uint32_t cardID) { selectedCardID_ = cardID; }//警告！仅tests使用
+    void setSelectedPlayerID(uint32_t playerID) { selectedPlayerID_ = playerID; }//警告！仅tests使用
     void printState(BattleContext& ctx);
 
     //获取回合数？
     int getBout() const { return bout_; }
+
+    bool isGameOver() const { return gameOver_; }
 
 
     explicit Battle(EntityStore& entityStore, BuffPool& buffPool) 

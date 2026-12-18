@@ -54,15 +54,16 @@ SettleResult settlePureDamage(const SettleHandlerContext& ctx)
 
     //计算buff后的攻击力
     int atk = ctx.card.atk_;
-    // for(auto buffHandle : ctx.sourcePlayerBuff){
-    //     if(const Buff& buff = ctx.buffStore.getBuffsRef(buffHandle)){
-    //         if(buff->status.kind == BuffKind::AttackPower){
-    //             atk += buff->level * 1000;
-    //             res.wantToUpdateBuffs.push_back(buff->status.handle);
-    //             std::cout << "-buff生效，攻击力增加：" << buff->level * 1000 << "点" << std::endl;
-    //         }
-    //     }
-    // }
+    for (uint32_t buffHandle : ctx.buffStore.getBuffsRef(ctx.sourcePlayer.status_.handle)) {
+        const Buff* buff = ctx.buffStore.getBuffRef(buffHandle);
+        if (!buff) continue;
+
+        if (buff->status.kind == BuffKind::AttackPower) {
+            atk += buff->level * 1000;
+            //常态buff更新不需要进入wantToUpdateBuffs
+            std::cout << "-buff生效，攻击力增加：" << buff->level * 1000 << "点" << std::endl;
+        }
+    }
 
 
 

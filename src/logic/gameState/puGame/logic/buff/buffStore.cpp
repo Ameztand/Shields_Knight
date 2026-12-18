@@ -10,6 +10,31 @@ namespace {
 
 bool BuffStore::addBuff(BuffView view, uint32_t targetPlayerHandle)
 {
+    if (view.kind == BuffKind::None) return false;
+
+    //查找已存在buff
+    uint32_t existingBuffHandle = 0;
+    for (uint32_t buffHandle : getBuffsRef(targetPlayerHandle)) {
+        const Buff* buff = pool_.getBuff(buffHandle);
+        if (!buff) continue;
+
+        if (buff->status.kind == view.kind) {
+            existingBuffHandle = buffHandle;
+            break;//找到已存在buff，跳出循环
+        }
+    }
+
+    //如果已存在buff，且overlay不是独立，就叠加
+    if (existingBuffHandle != 0) {
+        BuffOverlay overlay = getOverlay(view.kind);
+        if (overlay != BuffOverlay::Independent && overlay != BuffOverlay::Null) {
+            overlayBuff(existingBuffHandle, view, overlay);
+            std::cout << "BuffStore::addBuff: overlayBuff " << existingBuffHandle << " success" << std::endl;
+            return true;
+        }
+    }
+
+    //如果不存在buff，或者存在但是overlay是独立，就注册新buff
     const uint32_t handle = pool_.registerBuff(view.kind, view.level, view.duration);
     if(handle == 0) {
         //注册失败
@@ -17,9 +42,10 @@ bool BuffStore::addBuff(BuffView view, uint32_t targetPlayerHandle)
         return false;
     }
 
-    //查找buff数组
+    //添加到buff数组
     auto& buffs = buffs_[targetPlayerHandle];// 不存在就自动默认构造，一步到位
     buffs.push_back(handle);
+    std::cout << "BuffStore::addBuff: addBuff " << handle << " success" << std::endl;
 
     return true;
 }
@@ -66,4 +92,56 @@ std::vector<uint32_t> *BuffStore::getBuffsMut(uint32_t playerHandle)
         return &it->second;
     }
     return nullptr;
+}
+
+BuffState BuffStore::updateBuff(uint32_t buffHandle)
+{
+    Buff* buff = pool_.getBuffRef(buffHandle);
+    if (!buff) return BuffState::None;
+
+    buff->duration--;
+    if (buff->duration <= 0) {
+        std::cout << "Buff " << buff->status.handle << " expired\n";
+        return BuffState::Expired;
+    }
+
+    return BuffState::Continue;
+}
+
+BuffOverlay BuffStore::getOverlay(BuffKind kind)
+{
+    if(kind == BuffKind::None) return BuffOverlay::Null;
+    if(kind == BuffKind::AttackPower) return BuffOverlay::Independent;
+    return BuffOverlay::Independent;
+}
+
+bool BuffStore::overlayBuff(uint32_t beLeftBuffHandle, BuffView view, BuffOverlay overlay)
+{
+    if(overlay == BuffOverlay::Null) return false;
+
+    Buff* buff = pool_.getBuffRef(beLeftBuffHandle);
+    if(!buff) {
+        std::cout << "BuffStore::overlayBuff: buff not found" << std::endl;
+        return false;
+    }
+
+    switch(overlay)
+    {
+    case BuffOverlay::Duration:
+        buff->duration += view.duration;
+        break;
+
+    case BuffOverlay::Level:
+        buff->level += view.level;
+        break;
+
+    case BuffOverlay::Replace:
+        buff->duration = view.duration;
+        buff->level = view.level;
+        break;
+
+    default:
+        return false;
+    }
+    return true;
 }

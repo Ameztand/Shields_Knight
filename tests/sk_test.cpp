@@ -9,7 +9,7 @@
 #include "logic/interact/puGameInteractIntent.h"
 
 #include "logic/entity/entityStore.h"
-#include "logic/battle/buffPool.h"
+#include "logic/buff/buffPool.h"
 
 //#include "../src/logic/stateMachine/gameState/puGameStateLogic/BehaviorTree.h"
 
@@ -67,13 +67,12 @@ int main()
         intent = {}; battle.tick(ctx);   // tick5 Settle：结算
         intent = {}; battle.tick(ctx);   // tick6 End：收尾，回合数+1
 
-        // //打印当前状态
-        // while(battle.getPhase() != Phase::Active){
-        //     intent = {};
-        //     battle.tick(ctx);
-        // }
-        // intent = {}; intent.isClickTESTButton = true;
-        // battle.tick(ctx);
+        if(battle.isGameOver()) {
+            battle.tick(ctx); 
+            std::cout << "\n===== sk_test: end =====\n" << std::endl;
+            std::cout << "在第" << round << "回合结束" << std::endl;
+            break;
+        }
     }
     return 0;
 }

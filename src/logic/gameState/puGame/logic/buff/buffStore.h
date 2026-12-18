@@ -28,8 +28,14 @@ public:
     const std::vector<uint32_t>& getBuffsRef(uint32_t playerHandle) const;
     std::vector<uint32_t>* getBuffsMut(uint32_t playerHandle);
 
-    const Buff* getBuffRef(uint32_t buffHandle) const; { return pool_.getBuff(buffHandle);}
-    Buff* getBuffMut(uint32_t buffHandle); { return pool_.getBuffRef(buffHandle);}
+    const Buff* getBuffRef(uint32_t buffHandle) const { return pool_.getBuff(buffHandle);}
+    Buff* getBuffMut(uint32_t buffHandle) { return pool_.getBuffRef(buffHandle);}
+
+    BuffState updateBuff(uint32_t buffHandle);
+
+    BuffOverlay getOverlay(BuffKind kind);//后续改为查表
+
+    bool overlayBuff(uint32_t beLeftBuffHandle, BuffView view, BuffOverlay overlay);
 
     explicit BuffStore(BuffPool& pool) : pool_(pool) {}
 };

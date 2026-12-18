@@ -24,7 +24,7 @@ private:
 
 public:
     //玩家持有引用，不提供实体池操作原子级操作
-    bool addPlayer(PlayerView view, Team team);
+    uint32_t addPlayer(PlayerView view, Team team);
     bool removePlayer(uint32_t playerHandle);
 
     const Entity* getPlayer(uint32_t playerHandle) const;

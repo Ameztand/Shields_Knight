@@ -255,7 +255,7 @@ void Battle::phaseEnd(BattleContext& ctx)
         }
     }
     for(auto& buffHandle : expiredBuffs){
-        removeBuff(buffHandle, getActivingPlayerID());
+        buffStore_.removeBuff(buffHandle, getActivingPlayerID());
         std::cout << "[settleACard_removeBuff]: buff" << buffHandle << "已移除" << std::endl;
     }
 
@@ -285,13 +285,13 @@ void Battle::phaseEnd(BattleContext& ctx)
     
     //判断是否游戏结束
     bool gameOver = true;
-    for(auto& playerID : allys_){
+    for(auto& playerID : playerStore_.getAllys()){
         if(Entity* e = ctx.entityPool.getEntityRef(playerID)){
             if(e->isAlive_) { gameOver = false; break; }
         }
     }
     bool gameVictory = true;
-    for(auto& playerID : enemys_){
+    for(auto& playerID : playerStore_.getEnemys()){
         if(Entity* e = ctx.entityPool.getEntityRef(playerID)){
             if(e->isAlive_) { gameVictory = false; break; }
         }
@@ -333,7 +333,7 @@ void Battle::settleACard(BattleContext &ctx)
     SettleHandler handler = handleSettle(card.status_.cardKind);
     if (!handler) return;// 未注册 kind 的兜底
 
-    SettleHandlerContext settleCtx ={card, source, target, getBuffs(source.status_.handle), getBuffs(target.status_.handle), buffSystem_};
+    SettleHandlerContext settleCtx ={card, source, target, buffStore_};
     SettleResult res = handler(settleCtx);
     if (!res.ok) return; // 结算失败(结算失败不清理持卡牌和玩家引用？)
 
@@ -358,7 +358,7 @@ void Battle::settleACard(BattleContext &ctx)
         //events_.push_back(Event{source.status_.handle, std::move(res.wantToAddBuffs), std::move(res.wantToUpdateBuffs)});
 
         for(auto& buff : res.wantToAddBuffs){
-            addBuff(buff.buffview, buff.buffBelong);
+            buffStore_.addBuff(buff.buffview, buff.buffBelong);
         }
 
         std::cout << "-最终生命值/护盾值:" << e->hp_ << "/" << e->shield_ << std::endl;
@@ -369,8 +369,8 @@ void Battle::onEnter(BattleContext &ctx)
 {
     //*this = Battle(ctx.entityPool);//?
 
-    uint32_t playerHandle = spawnPlayer(ctx, PlayerKind::Knight, {300.f, 400.f}, Team::Ally, 10000, 0.8f, 150, false, 1.0f);//设置生命值为100,护盾最大值为100
-    addPlayer(ctx, playerHandle, Team::Ally);
+    PlayerView view = {PlayerKind::Knight, {300.f, 400.f}, 10000, 0.8f, 150, false, 1.0f};
+    uint32_t playerHandle = playerStore_.addPlayer(view, Team::Ally);//设置生命值为100,护盾最大值为100
     for(int i=0; i<4; i++){
         //生成卡牌,初始位置暂时乱填，后面兼容选牌，选完牌再调整位置
         CardView view = {CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000, 9, true};
@@ -379,8 +379,8 @@ void Battle::onEnter(BattleContext &ctx)
     cardStore_.addCard(playerHandle);
 
 
-    playerHandle = spawnPlayer(ctx, PlayerKind::Priest, {1620.f, 400.f}, Team::Enemy, 10000, 0.8f, 100, true, 1.0f);//设置生命值为100,护盾最大值为100
-    addPlayer(ctx, playerHandle, Team::Enemy);
+    view = {PlayerKind::Priest, {1620.f, 400.f}, 10000, 0.8f, 100, true, 1.0f};
+    playerHandle = playerStore_.addPlayer(view, Team::Enemy);//设置生命值为100,护盾最大值为100
     for(int i=0; i<4; i++){
         //生成卡牌,初始位置暂时乱填，后面兼容选牌，选完牌再调整位置
         CardView view = {CardKind::testAOneSkill, {100.f + i * 100.f,100.f}, {0,20}, 2000, 9, false};

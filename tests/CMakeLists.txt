@@ -32,7 +32,7 @@ add_executable(sk_test
     ${SK_BEHAVIOR_TREE_SOURCES}
     ${SK_CARD_SETTLE_RULE_SOURCES}
     ${SK_ROOT}/src/logic/entity/entityStore.cpp
-    ${SK_ROOT}/src/logic/battle/buffPool.cpp
+    ${SK_ROOT}/src/logic/buff/buffPool.cpp
 )
 
 target_include_directories(sk_test PRIVATE

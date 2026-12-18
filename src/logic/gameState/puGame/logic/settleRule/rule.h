@@ -34,8 +34,6 @@ struct SettleHandlerContext{
     const Entity& card;
     const Entity& sourcePlayer;
     const Entity& targetPlayer;
-    const std::vector<uint32_t>& sourcePlayerBuff;
-    const std::vector<uint32_t>& targetPlayerBuff;
     const BuffStore& buffStore;
 };
 
