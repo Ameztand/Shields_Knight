@@ -1,6 +1,6 @@
 #pragma once
 
-#include "logic/gameState/puGame/logic/buff/buffView.h"
+#include "logic/gameState/puGame/logic/buff/buffStore.h"
 
 #include <cstdint>
 #include <vector>
@@ -36,7 +36,7 @@ struct SettleHandlerContext{
     const Entity& targetPlayer;
     const std::vector<uint32_t>& sourcePlayerBuff;
     const std::vector<uint32_t>& targetPlayerBuff;
-    const BuffSystem& buffSystem;
+    const BuffStore& buffStore;
 };
 
 

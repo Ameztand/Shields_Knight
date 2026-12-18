@@ -16,8 +16,6 @@ struct CardView{
     bool enabled;
 };
 
-
-
 class CardStore{
 private:
     EntityStore& pool_;

@@ -7,17 +7,20 @@
 #include "logic/gameState/puGame/logic/battle/battle.h"
 #include "logic/gameState/puGame/logic/battle/battleContext.h"
 #include "logic/interact/puGameInteractIntent.h"
+
 #include "logic/entity/entityStore.h"
+#include "logic/battle/buffPool.h"
 
 //#include "../src/logic/stateMachine/gameState/puGameStateLogic/BehaviorTree.h"
 
 int main()
 {
     // 先造世界
+    BuffPool buffPool;
     EntityStore pool;//pool.initEntityStore();
     InteractIntent intent{};//构造的数据放这里
     BattleContext ctx{intent, pool};
-    Battle battle(pool);
+    Battle battle(pool, buffPool);
     battle.onEnter(ctx);
 
     // players_[0] = 左侧玩家 (400,400)；players_[1] = 右侧 (1520,400)

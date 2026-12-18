@@ -47,101 +47,6 @@ void Battle::handleInput(BattleContext &ctx)
     }
 }
 
-int Battle::getPlayerIndex(uint32_t playerHandle) const
-{
-    for(size_t i = 0; i < allys_.size(); i++){
-        if(allys_[i] == playerHandle){
-            return i;
-        }
-    }
-    for (size_t i = 0; i < enemys_.size(); i++){
-        if(enemys_[i] == playerHandle){
-            return i + 3;
-        }
-    }
-    return -1;
-}
-
-void Battle::addPlayer(BattleContext &ctx, uint32_t id, Team team)
-{
-    if(team == Team::Ally){
-        allys_.push_back(id);
-    }else{
-        enemys_.push_back(id);
-    }
-}
-
-void Battle::removePlayer(BattleContext &ctx, uint32_t id)
-{
-}
-
-uint32_t Battle::spawnPlayer(BattleContext &ctx, const PlayerKind kind, const Vec2 pos, Team team, int hpMax, float shieldMax, int speed, bool isAttack, float negativeResistance)
-{
-    const uint32_t handle = ctx.entityPool.registerEntitys(kind, pos, team, hpMax, shieldMax, speed);
-    Entity* e = ctx.entityPool.getEntityRef(handle);
-    e->hp_ = hpMax;
-    e->shield_ = (int)(shieldMax * hpMax);
-    e->isAttack_ = isAttack;
-    e->negativeResistance_ = negativeResistance;
-    e->speed_ = speed;
-    return handle;
-}
-
-void Battle::addBuff(BuffView buffView, uint32_t targetPlayerHandle)
-{
-    int playerIndex = getPlayerIndex(targetPlayerHandle);
-    if(playerIndex == -1) return;
-
-    //先查重
-    uint32_t existingBuffHandle = 0;
-    for(auto& buffHandle : getBuffs(targetPlayerHandle)){
-        if(const Buff* buff = buffSystem_.getBuff(buffHandle)){
-            if(buff->status.type == buffView.type) {
-                existingBuffHandle = buffHandle;
-                std::cout << "[addBuff]: 找到相同类型buff" << buffHandle << std::endl;
-                break;//找到相同类型buff马上退出
-            }
-        }
-    }
-
-    auto addBuff = [&](uint32_t buffHandle, uint32_t targetPlayerHandle){
-        int index = getPlayerIndex(targetPlayerHandle);
-        if(index < 0)std::cout << "[addBuff]: index:" << index << std::endl;
-        buffs_[index].push_back(buffHandle);
-    };
-
-
-    //检查是否叠加类型
-    BuffOverlay overlay = buffSystem_.getOverlay(buffView.type);
-    if(existingBuffHandle != 0) {
-        if(overlay != BuffOverlay::Independent && overlay != BuffOverlay::Null){
-            buffSystem_.overlayBuff(existingBuffHandle, buffView, overlay);
-            std::cout << "[addBuff]: 叠加类型 " << (int)overlay << std::endl;
-            return;
-        }
-    }
-
-    //独立
-    uint32_t buffHandle = buffSystem_.appendBuff(buffView);
-    addBuff(buffHandle, targetPlayerHandle);
-    std::cout << "[addBuff]: 添加独立类型buff " << buffHandle << std::endl;
-}
-
-void Battle::removeBuff(uint32_t buffHandle, uint32_t targetPlayerHandle)
-{
-    int playerIndex = getPlayerIndex(targetPlayerHandle);
-    if(playerIndex == -1) return;
-
-    bool success = buffSystem_.removeBuff(buffHandle);
-    auto& buffs = buffs_[playerIndex];
-    if(success){
-        auto it = std::find(buffs.begin(), buffs.end(), buffHandle);
-        if (it != buffs.end()) buffs.erase(it);
-    }else{
-        std::cout << "BUG: buffHandle " << buffHandle << " 不存在" << std::endl;
-    }
-}
-
 void Battle::handleRoundOrder(BattleContext &ctx)
 {
     //判断是否需要更新
@@ -170,7 +75,7 @@ void Battle::updateRoundOrder(BattleContext &ctx)
 {
     roundOrder_.clear();
 
-    for(uint32_t player : allys_){
+    for(uint32_t player : playerStore_.getAllys()){
         if(const Entity* e = ctx.entityPool.getEntity(player)){
             if(e->isAlive_) {
                 roundOrder_.push_back(player);
@@ -181,7 +86,7 @@ void Battle::updateRoundOrder(BattleContext &ctx)
         }
     }
 
-    for(uint32_t enemy : enemys_){
+    for(uint32_t enemy : playerStore_.getEnemys()){
         if(const Entity* e = ctx.entityPool.getEntity(enemy)){
             if(e->isAlive_) {
                 roundOrder_.push_back(enemy);
@@ -295,7 +200,7 @@ void Battle::phaseActive(BattleContext &ctx)
 
     //临时ai行动
     if(!isAllyActiving() && bt.isEnabled()){
-        selectedPlayerID_ = allys_.front();
+        selectedPlayerID_ = playerStore_.getAllys().front();
         selectedCardID_ = bt.test(getActivingPlayerCards());
         updatePhase();
     }
@@ -338,7 +243,7 @@ void Battle::phaseEnd(BattleContext& ctx)
     std::vector<uint32_t> expiredBuffs;
     for(auto& buffHandle : getActivingPlayerBuffs()){
         if(buffHandle != 0) {
-            BuffState state = buffSystem_.updateBuff(buffHandle);
+            BuffState state = buffStore_.updateBuff(buffHandle);
             if(state == BuffState::None) {
                 std::cout << "[settleACard]: 更新buff" << buffHandle << "失败" << std::endl;
             }
@@ -515,28 +420,6 @@ void Battle::tick(BattleContext &ctx)
     //模拟流转
     //临时搭建而不是队列
     handlePhase(ctx);
-}
-
-const std::vector<uint32_t>& Battle::getActivingPlayerCards() const
-{
-    //由其他地方保证玩家索引有效！删除玩家函数保证更新行动条索引
-    int index = getPlayerIndex(getActivingPlayerID());
-    if(index < 0)std::cout << "[ActivingPlayerCards]: index:" << index << std::endl;
-    return cardStore_.getCardsRef(getActivingPlayerID());//输入0返回空手牌
-}
-
-const std::vector<uint32_t> &Battle::getBuffs(uint32_t playerHandle) const
-{
-    int index = getPlayerIndex(playerHandle);
-    if(index < 0)std::cout << "[getBuffs]: index:" << index << std::endl;
-    return buffs_[index];
-}
-
-std::vector<uint32_t> &Battle::getActivingPlayerBuffs()
-{
-    int index = getPlayerIndex(getActivingPlayerID());
-    if(index < 0)std::cout << "[getActivingPlayerBuffs]: index:" << index << std::endl;
-    return buffs_[index];
 }
 
 void Battle::printState(BattleContext &ctx)

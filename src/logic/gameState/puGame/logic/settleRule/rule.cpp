@@ -6,8 +6,6 @@
 
 #include "logic/cardSettleRule/cardSettleRule.h"
 
-#include "logic/gameState/puGame/logic/buff/buffSystem.h"
-
 #include "include/cardKind.h"
 
 
@@ -56,15 +54,15 @@ SettleResult settlePureDamage(const SettleHandlerContext& ctx)
 
     //计算buff后的攻击力
     int atk = ctx.card.atk_;
-    for(auto buffHandle : ctx.sourcePlayerBuff){
-        if(const Buff* buff = ctx.buffSystem.getBuff(buffHandle)){
-            if(buff->status.type == BuffType::AttackPower){
-                atk += buff->level * 1000;
-                res.wantToUpdateBuffs.push_back(buff->status.handle);
-                std::cout << "-buff生效，攻击力增加：" << buff->level * 1000 << "点" << std::endl;
-            }
-        }
-    }
+    // for(auto buffHandle : ctx.sourcePlayerBuff){
+    //     if(const Buff& buff = ctx.buffStore.getBuffsRef(buffHandle)){
+    //         if(buff->status.kind == BuffKind::AttackPower){
+    //             atk += buff->level * 1000;
+    //             res.wantToUpdateBuffs.push_back(buff->status.handle);
+    //             std::cout << "-buff生效，攻击力增加：" << buff->level * 1000 << "点" << std::endl;
+    //         }
+    //     }
+    // }
 
 
 
@@ -79,7 +77,7 @@ SettleResult settlePureDamage(const SettleHandlerContext& ctx)
     std::cout << "-扣除生命值/护盾值:" << res.targetHpDelta << "/" << res.targetShieldDelta << std::endl;
     
     //后结算buff类型(后续查表)
-    res.wantToAddBuffs.push_back({BuffView{BuffType::AttackPower, 1, 3}, ctx.sourcePlayer.status_.handle});
+    res.wantToAddBuffs.push_back({BuffView{BuffKind::AttackPower, 1, 3}, ctx.sourcePlayer.status_.handle});
 
     res.ok = true;
     return res;
