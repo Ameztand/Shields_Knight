@@ -4,9 +4,9 @@
 #include <cstdint>
 #include <iostream>
 
-#include "logic/stateMachine/gameState/puGameStateLogic/battle.h"
-#include "logic/stateMachine/gameState/puGameStateLogic/battleContext.h"
-#include "logic/stateMachine/gameState/puGameStateLogic/interactIntent.h"
+#include "logic/gameState/puGame/logic/battle/battle.h"
+#include "logic/gameState/puGame/logic/battle/battleContext.h"
+#include "logic/interact/puGameInteractIntent.h"
 #include "logic/entity/entityStore.h"
 
 //#include "../src/logic/stateMachine/gameState/puGameStateLogic/BehaviorTree.h"

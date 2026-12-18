@@ -10,10 +10,8 @@
 
 
 
-#include "input/msgData.h"
-
-#include "logic/stateMachine/gameState/puGameStateLogic/phase.h"//?
-#include "logic/stateMachine/gameState/puGameStateLogic/interactIntent.h"
+//#include "input/msgData.h"
+#include "logic/interact/puGameInteractIntent.h"
 
 void Battle::handleInput(BattleContext &ctx)
 {

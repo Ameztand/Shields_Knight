@@ -7,7 +7,7 @@
 
 #include "logic/contract/stateContext.h"
 #include "logic/contract/renderDataItem.h"
-#include "logic/stateMachine/gameState/puGameStateLogic/battleContext.h"
+#include "logic/gameState/puGame/logic/battle/battleContext.h"
 
 namespace HandleInput2 {
     bool EscPop(StateContext& ctx)

@@ -4,8 +4,8 @@
 #include "logic/entity/entityStore.h"
 #include "logic/button/buttonStore.h"
 #include "logic/stateMachine/IGameState.h"
-#include "logic/stateMachine/gameState/puGameStateLogic/battle.h"
-#include "logic/stateMachine/gameState/puGameStateLogic/interactIntent.h"
+#include "logic/gameState/puGame/logic/battle/battle.h"
+#include "logic/interact/puGameInteractIntent.h"
 
 #include "logic/interact/buttonInteract.h"
 #include "logic/interact/entityInteract.h"

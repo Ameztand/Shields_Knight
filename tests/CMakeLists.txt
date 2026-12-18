@@ -14,14 +14,24 @@ endif()
 
 get_filename_component(SK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 
+file(GLOB_RECURSE SK_PUGAME_LOGIC_SOURCES CONFIGURE_DEPENDS
+    "${SK_ROOT}/src/logic/gameState/puGame/logic/*.cpp"
+)
+
+file(GLOB_RECURSE SK_BEHAVIOR_TREE_SOURCES CONFIGURE_DEPENDS
+    "${SK_ROOT}/src/logic/behaviorTree/*.cpp"
+)
+
+file(GLOB_RECURSE SK_CARD_SETTLE_RULE_SOURCES CONFIGURE_DEPENDS
+    "${SK_ROOT}/src/logic/cardSettleRule/*.cpp"
+)
+
 add_executable(sk_test
     sk_test.cpp
-    ${SK_ROOT}/src/logic/stateMachine/gameState/puGameStateLogic/battle.cpp
-    ${SK_ROOT}/src/logic/stateMachine/gameState/puGameStateLogic/rule.cpp
-    ${SK_ROOT}/src/logic/cardSettleRule/cardSettleRule.cpp
+    ${SK_PUGAME_LOGIC_SOURCES}
+    ${SK_BEHAVIOR_TREE_SOURCES}
+    ${SK_CARD_SETTLE_RULE_SOURCES}
     ${SK_ROOT}/src/logic/entity/entityStore.cpp
-    ${SK_ROOT}/src/logic/stateMachine/gameState/puGameStateLogic/BehaviorTree.cpp
-    ${SK_ROOT}/src/logic/stateMachine/gameState/puGameStateLogic/buffSystem.cpp
 )
 
 target_include_directories(sk_test PRIVATE

@@ -1,7 +1,7 @@
 #include "gameStateMachine.h"
 
-#include "logic/stateMachine/gameState/gameState.h"
-#include "logic/stateMachine/gameState/puGameState.h"
+#include "logic/gameState/gameState.h"
+#include "logic/gameState/puGame/puGameState.h"
 
 #include "logic/intendEvent.h"
 #include "input/msgData.h"

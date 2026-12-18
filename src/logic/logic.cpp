@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include "./stateMachine/gameState/gameState.h"
-#include "./stateMachine/gameState/puGameState.h"
+#include "./gameState/gameState.h"
+#include "./gameState/puGame/puGameState.h"
 
 #include "logic/contract/stateContext.h"
 #include "logic/intendEvent.h"

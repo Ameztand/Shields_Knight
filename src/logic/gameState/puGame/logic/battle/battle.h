@@ -6,13 +6,13 @@
 #include <queue>
 #include <optional>
 
-#include "BehaviorTree.h"
-#include "buffSystem.h"
+#include "logic/behaviorTree/puGameBehaviorTree.h"
+#include "logic/gameState/puGame/logic/buff/buffSystem.h"
 
-#include "rule.h"//为了WantToAddBuff
+#include "logic/gameState/puGame/logic/settleRule/rule.h"//为了WantToAddBuff
 
 #include "include/common.h"
-#include "logic/stateMachine/gameState/puGameStateLogic/phase.h"
+#include "phase.h"
 #include "logic/contract/layerOut.h"
 
 #include "include/cardKind.h"

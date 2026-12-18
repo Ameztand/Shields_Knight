@@ -1,12 +1,12 @@
 #include "rule.h"
 
-#include "battleContext.h"
-#include "interactIntent.h"
+#include "logic/gameState/puGame/logic/battle/battleContext.h"
+#include "logic/interact/puGameInteractIntent.h"
 #include "logic/entity/entityStore.h"
 
 #include "logic/cardSettleRule/cardSettleRule.h"
 
-#include "buffSystem.h"
+#include "logic/gameState/puGame/logic/buff/buffSystem.h"
 
 #include "include/cardKind.h"
 
