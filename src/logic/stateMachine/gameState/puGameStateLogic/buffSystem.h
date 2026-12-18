@@ -29,7 +29,14 @@ enum class BuffOverlay{
     Replace,//替换（覆盖旧的）
     // SelectUp,//等级和时间都取大值
     // SelectDown,//等级和时间都取小值
-    Count
+    COUNT
+};
+
+enum class BuffState{
+    None,//没找到buff
+    Continue,//持续
+    Expired,//刚过期
+    COUNT
 };
 
 
@@ -42,13 +49,13 @@ private:
     int getBuffIndex(uint32_t buffHandle) const;
 
     bool removeBuff(int index);
-    bool updateBuff(int index);//单独更新
+    BuffState updateBuff(int index);//单独更新
 public:
     uint32_t appendBuff(BuffView view);
     bool removeBuff(uint32_t buffHandle);
     
     const Buff* getBuff(uint32_t buffHandle) const;
-    bool updateBuff(uint32_t buffHandle);//单独更新
+    BuffState updateBuff(uint32_t buffHandle);//单独更新
 
     BuffOverlay getOverlay(BuffType type) const;
     void overlayBuff(uint32_t beLeftBuffHandle, BuffView view, BuffOverlay overlay);

@@ -124,16 +124,47 @@ uint32_t Battle::spawnPlayer(BattleContext &ctx, const PlayerKind kind, const Ve
     return handle;
 }
 
-void Battle::addBuff(BattleContext &ctx, BuffView buffView, uint32_t targetPlayerHandle)
+void Battle::addBuff(BuffView buffView, uint32_t targetPlayerHandle)
 {
     int playerIndex = getPlayerIndex(targetPlayerHandle);
     if(playerIndex == -1) return;
 
+    //先查重
+    uint32_t existingBuffHandle = 0;
+    for(auto& buffHandle : getBuffs(targetPlayerHandle)){
+        if(const Buff* buff = buffSystem_.getBuff(buffHandle)){
+            if(buff->status.type == buffView.type) {
+                existingBuffHandle = buffHandle;
+                std::cout << "[addBuff]: 找到相同类型buff" << buffHandle << std::endl;
+                break;//找到相同类型buff马上退出
+            }
+        }
+    }
+
+    auto addBuff = [&](uint32_t buffHandle, uint32_t targetPlayerHandle){
+        int index = getPlayerIndex(targetPlayerHandle);
+        if(index < 0)std::cout << "[addBuff]: index:" << index << std::endl;
+        buffs_[index].push_back(buffHandle);
+    };
+
+
+    //检查是否叠加类型
+    BuffOverlay overlay = buffSystem_.getOverlay(buffView.type);
+    if(existingBuffHandle != 0) {
+        if(overlay != BuffOverlay::Independent && overlay != BuffOverlay::Null){
+            buffSystem_.overlayBuff(existingBuffHandle, buffView, overlay);
+            std::cout << "[addBuff]: 叠加类型 " << (int)overlay << std::endl;
+            return;
+        }
+    }
+
+    //独立
     uint32_t buffHandle = buffSystem_.appendBuff(buffView);
-    buffs_[playerIndex].push_back(buffHandle);
+    addBuff(buffHandle, targetPlayerHandle);
+    std::cout << "[addBuff]: 添加独立类型buff " << buffHandle << std::endl;
 }
 
-void Battle::removeBuff(BattleContext &ctx, uint32_t buffHandle, uint32_t targetPlayerHandle)
+void Battle::removeBuff(uint32_t buffHandle, uint32_t targetPlayerHandle)
 {
     int playerIndex = getPlayerIndex(targetPlayerHandle);
     if(playerIndex == -1) return;
@@ -355,10 +386,30 @@ void Battle::phaseEnd(BattleContext& ctx)
             //清理实体
             ctx.entityPool.deleteEntitys(held);
             //清理引用
-            removeCard(ctx, held, roundOrder_[roundIndex_]);
+            //removeCard(ctx, held, roundOrder_[roundIndex_]);
             //清理选中
             selectedCardID_ = 0;
         }
+    }
+
+    //更新常态buff
+    std::vector<uint32_t> expiredBuffs;
+    for(auto& buffHandle : getActivingPlayerBuffs()){
+        if(buffHandle != 0) {
+            BuffState state = buffSystem_.updateBuff(buffHandle);
+            if(state == BuffState::None) {
+                std::cout << "[settleACard]: 更新buff" << buffHandle << "失败" << std::endl;
+            }
+            if(state == BuffState::Expired) {
+                std::cout << "[settleACard_updateBuff]: buff" << buffHandle << "过期" << std::endl;
+                expiredBuffs.push_back(buffHandle);
+                //removeBuff(buffHandle, getActivingPlayerID());
+            }
+        }
+    }
+    for(auto& buffHandle : expiredBuffs){
+        removeBuff(buffHandle, getActivingPlayerID());
+        std::cout << "[settleACard_removeBuff]: buff" << buffHandle << "已移除" << std::endl;
     }
 
     //更新buff
@@ -366,15 +417,15 @@ void Battle::phaseEnd(BattleContext& ctx)
         auto& event = events_.front();
             if(Entity* e = ctx.entityPool.getEntityRef(getActivingPlayerID())){
             //结算buff(先清理再添加)
-            for(auto& buffHandle : event.wantToUpdateBuffs){
-                if(buffHandle != 0) {
-                    bool ok = buffSystem_.updateBuff(buffHandle);
-                    if(!ok) std::cout << "[settleACard]: 更新buff" << buffHandle << "失败" << std::endl;
-                }
-            }
-            for(auto& buff : event.wantToAddBuffs){
-                addBuff(buff.buffview, buff.buffBelong);
-            }
+            // for(auto& buffHandle : event.wantToUpdateBuffs){
+            //     if(buffHandle != 0) {
+            //         bool ok = buffSystem_.updateBuff(buffHandle);
+            //         if(!ok) std::cout << "[settleACard]: 更新buff" << buffHandle << "失败" << std::endl;
+            //     }
+            // }
+            // for(auto& buff : event.wantToAddBuffs){
+            //     addBuff(buff.buffview, buff.buffBelong);
+            // }
         }
         events_.erase(events_.begin());
     }
@@ -457,7 +508,11 @@ void Battle::settleACard(BattleContext &ctx)
         }
 
         //添加事件(更新buff)
-        events_.push_back(Event{source.status_.handle, std::move(res.wantToAddBuffs), std::move(res.wantToUpdateBuffs)});
+        //events_.push_back(Event{source.status_.handle, std::move(res.wantToAddBuffs), std::move(res.wantToUpdateBuffs)});
+
+        for(auto& buff : res.wantToAddBuffs){
+            addBuff(buff.buffview, buff.buffBelong);
+        }
 
         std::cout << "-最终生命值/护盾值:" << e->hp_ << "/" << e->shield_ << std::endl;
     }
@@ -533,39 +588,11 @@ const std::vector<uint32_t> &Battle::getBuffs(uint32_t playerHandle) const
     return buffs_[index];
 }
 
-void Battle::addBuff(BuffView buffView, uint32_t targetPlayerHandle)
+std::vector<uint32_t> &Battle::getActivingPlayerBuffs()
 {
-    //先查重
-    uint32_t existingBuffHandle = 0;
-    for(auto& buffHandle : getBuffs(targetPlayerHandle)){
-        if(const Buff* buff = buffSystem_.getBuff(buffHandle)){
-            if(buff->status.type == buffView.type) {
-                existingBuffHandle = buffHandle;
-                std::cout << "[addBuff]: 找到相同类型buff" << buffHandle << std::endl;
-                break;//找到相同类型buff马上退出
-            }
-        }
-    }
-
-    auto addBuff = [&](uint32_t buffHandle, uint32_t targetPlayerHandle){
-        int index = getPlayerIndex(targetPlayerHandle);
-        if(index < 0)std::cout << "[addBuff]: index:" << index << std::endl;
-        buffs_[index].push_back(buffHandle);
-    };
-
-
-    //检查是否叠加类型
-    BuffOverlay overlay = buffSystem_.getOverlay(buffView.type);
-    if(existingBuffHandle != 0) {
-        if(overlay != BuffOverlay::Independent && overlay != BuffOverlay::Null){
-            buffSystem_.overlayBuff(existingBuffHandle, buffView, overlay);
-            return;
-        }
-    }
-
-    //独立
-    uint32_t buffHandle = buffSystem_.appendBuff(buffView);
-    addBuff(buffHandle, targetPlayerHandle);
+    int index = getPlayerIndex(getActivingPlayerID());
+    if(index < 0)std::cout << "[getActivingPlayerBuffs]: index:" << index << std::endl;
+    return buffs_[index];
 }
 
 void Battle::printState(BattleContext &ctx)

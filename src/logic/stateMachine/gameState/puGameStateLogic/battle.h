@@ -83,8 +83,8 @@ private:
     uint32_t spawnPlayer(BattleContext& ctx, const PlayerKind kind, const Vec2 pos, 
                     Team team, int hpMax, float shieldMax, int speed, bool isAttack, float negativeResistance);
 
-    void addBuff(BattleContext& ctx, BuffView buffView, uint32_t targetPlayerHandle);
-    void removeBuff(BattleContext& ctx, uint32_t buffHandle, uint32_t targetPlayerHandle);
+    void addBuff(BuffView buffView, uint32_t targetPlayerHandle);
+    void removeBuff(uint32_t buffHandle, uint32_t targetPlayerHandle);
 
 
     void handleRoundOrder(BattleContext& ctx);
@@ -126,7 +126,7 @@ public:
     bool isAllyActiving() const { return activingAllyID_ != 0; }
 
     const std::vector<uint32_t>& getBuffs(uint32_t playerHandle) const;
-    void addBuff(BuffView buffView, uint32_t targetPlayerHandle);
+    std::vector<uint32_t>& getActivingPlayerBuffs();
 
     void isNoTUseAIBehaviorTree() { bt.stop(); }
     void setSelectedCardID(uint32_t cardID) { selectedCardID_ = cardID; }//警告！仅tests使用

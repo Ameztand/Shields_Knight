@@ -31,18 +31,20 @@ bool BuffSystem::removeBuff(int index)
     return true;
 }
 
-bool BuffSystem::updateBuff(int index)
+BuffState BuffSystem::updateBuff(int index)
 {
-    if (index < 0) return false;
+    if (index < 0) return BuffState::None;
 
     buffs_[index].duration--;
     if(buffs_[index].duration <= 0)
     {
         std::cout << "Buff " << buffs_[index].status.handle << " expired\n";
-        return removeBuff(index);
+        return BuffState::Expired;//不再提供静默删除
+        // bool isExpired = removeBuff(index);
+        // return isExpired ? BuffState::Expired : BuffState::None;//移除成功，返回Expired，失败，返回None
     }
 
-    return true;
+    return BuffState::Continue;
 }
 
 uint32_t BuffSystem::appendBuff(BuffView view)
@@ -67,6 +69,7 @@ uint32_t BuffSystem::appendBuff(BuffView view)
 bool BuffSystem::removeBuff(uint32_t buffHandle)
 {
     int index = getBuffIndex(buffHandle);
+    if(index < 0) return false;
     return removeBuff(index);
 }
 
@@ -78,7 +81,7 @@ const Buff *BuffSystem::getBuff(uint32_t buffHandle) const
     return &buffs_[index];
 }
 
-bool BuffSystem::updateBuff(uint32_t buffHandle)
+BuffState BuffSystem::updateBuff(uint32_t buffHandle)
 {
     int index = getBuffIndex(buffHandle);
     return updateBuff(index);
@@ -88,7 +91,7 @@ BuffOverlay BuffSystem::getOverlay(BuffType type) const
 {
     //查表，现在先暂时写死
     if(type == BuffType::None) return BuffOverlay::Null;
-    if(type == BuffType::AttackPower) return BuffOverlay::Level;
+    if(type == BuffType::AttackPower) return BuffOverlay::Independent;
     return BuffOverlay::Independent;
 }
 
