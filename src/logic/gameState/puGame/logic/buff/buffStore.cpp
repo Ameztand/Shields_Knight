@@ -14,7 +14,7 @@ bool BuffStore::addBuff(BuffView view, uint32_t targetPlayerHandle)
 
     //查找已存在buff
     uint32_t existingBuffHandle = 0;
-    for (uint32_t buffHandle : getBuffsRef(targetPlayerHandle)) {
+    for (uint32_t buffHandle : getBuffsList(targetPlayerHandle)) {
         const Buff* buff = pool_.getBuff(buffHandle);
         if (!buff) continue;
 
@@ -74,7 +74,7 @@ bool BuffStore::removeBuff(uint32_t buffHandle, uint32_t targetPlayerHandle)
     return true;
 }
 
-const std::vector<uint32_t> &BuffStore::getBuffsRef(uint32_t playerHandle) const
+const std::vector<uint32_t> &BuffStore::getBuffsList(uint32_t playerHandle) const
 {
     if(playerHandle <= 0 ) return kEmptyBuffs;
     auto it = buffs_.find(playerHandle);
@@ -84,7 +84,7 @@ const std::vector<uint32_t> &BuffStore::getBuffsRef(uint32_t playerHandle) const
     return kEmptyBuffs;
 }
 
-std::vector<uint32_t> *BuffStore::getBuffsMut(uint32_t playerHandle)
+std::vector<uint32_t> *BuffStore::getBuffsListRef(uint32_t playerHandle)
 {
     if(playerHandle <= 0 ) return nullptr;
     auto it = buffs_.find(playerHandle);

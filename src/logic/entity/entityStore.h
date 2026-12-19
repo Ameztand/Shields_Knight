@@ -32,6 +32,12 @@ public:
     const Entity* getEntity(const uint32_t handle) const;
     Entity* getEntityRef(const uint32_t handle);
 
+    const Entity* getPlayer(const uint32_t playerHandle) const;
+    Entity* getPlayerRef(const uint32_t playerHandle);
+
+    const Entity* getCard(const uint32_t cardHandle) const;
+    Entity* getCardRef(const uint32_t cardHandle);
+
     //单独设计两个数据结构表示卡牌/玩家的数据？
     //半讲：拆法三条路（tagged union / 继承+基类指针池 / 两张独立表），
     // 判据是"出现第三种实体"或"字段并集让空转变成 bug 源"。

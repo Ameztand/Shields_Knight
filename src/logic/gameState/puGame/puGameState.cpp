@@ -133,7 +133,8 @@ void PuGame::onEnter(StateContext &ctx)
 {
     //entityPool.initEntityStore();
     //buttonStore.initButtonStore();
-    BattleContext battleCtx{ intent, entityPool };
+    //BattleContext battleCtx{ intent, entityPool };
+    BattleContext battleCtx{ intent };
     battle.onEnter(battleCtx);
 }
 
@@ -145,7 +146,8 @@ void PuGame::onExit(StateContext& ctx)
 
 void PuGame::onSuspend(StateContext& ctx)
 {
-    BattleContext battleCtx{ intent, entityPool }; 
+    //BattleContext battleCtx{ intent, entityPool }; 
+    BattleContext battleCtx{ intent };
     battle.onSuspend(battleCtx);
 }
 
@@ -155,7 +157,8 @@ void PuGame::onResume(StateContext& ctx)
     buttonInteract.reset(); 
     entityInteract.reset();
 
-    BattleContext battleCtx{ intent, entityPool }; 
+    //BattleContext battleCtx{ intent, entityPool }; 
+    BattleContext battleCtx{ intent };
     battle.onResume(battleCtx);
 }
 
@@ -171,7 +174,8 @@ void PuGame::tick(StateContext& ctx)
     handleInput(ctx);
     handleIntent();//处理交互，翻译为意图
 
-    BattleContext battleCtx{ intent, entityPool };
+    //BattleContext battleCtx{ intent, entityPool };
+    BattleContext battleCtx{ intent };
     battle.tick(battleCtx);
 
     //更新阶段,按钮可见性

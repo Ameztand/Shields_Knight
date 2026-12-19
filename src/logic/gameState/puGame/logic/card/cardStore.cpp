@@ -109,7 +109,7 @@ bool CardStore::removeCard(uint32_t cardHandle, uint32_t targetPlayerHandle)
     return true;
 }
 
-const std::vector<uint32_t>& CardStore::getCardsRef(uint32_t playerHandle) const
+const std::vector<uint32_t>& CardStore::getCardsList(uint32_t playerHandle) const
 {
     if(playerHandle <= 0 ) return kEmptyCards;
     auto it = cards_.find(playerHandle);
@@ -119,7 +119,7 @@ const std::vector<uint32_t>& CardStore::getCardsRef(uint32_t playerHandle) const
     return kEmptyCards;
 }
 
-std::vector<uint32_t> *CardStore::getCardsMut(uint32_t playerHandle)
+std::vector<uint32_t> *CardStore::getCardsListRef(uint32_t playerHandle)
 {
     if(playerHandle <= 0 ) return nullptr;
     auto it = cards_.find(playerHandle);

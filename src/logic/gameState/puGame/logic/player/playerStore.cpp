@@ -53,7 +53,7 @@ bool PlayerStore::removePlayer(uint32_t playerHandle)
 
 const Entity *PlayerStore::getPlayer(uint32_t playerHandle) const
 {
-    if(const Entity* e = pool_.getEntity(playerHandle)) {
+    if(const Entity* e = pool_.getPlayer(playerHandle)) {
         return e;
     } else {
         std::cout << "PlayerStore::getPlayer: player not found" << std::endl;
@@ -62,7 +62,7 @@ const Entity *PlayerStore::getPlayer(uint32_t playerHandle) const
 }
 Entity *PlayerStore::getPlayerRef(uint32_t playerHandle)
 {
-    if(Entity* e = pool_.getEntityRef(playerHandle)) {
+    if(Entity* e = pool_.getPlayerRef(playerHandle)) {
         return e;
     } else {
         std::cout << "PlayerStore::getPlayerRef: player not found" << std::endl;

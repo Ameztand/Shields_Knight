@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 一句话 |
 |---|---|---|
+| V0.2.0 | 2026-12-19 | 项目定位从引擎骨架转为卡牌对战原型；Battle 通过 PlayerStore/CardStore/BuffStore 访问数据，TurnScheduler 接管回合顺序，README 与文档重写；⚠ 已知缺陷：AttackPower 仍为独立实例，Buff 图标尚未接入，事件队列未启用，AI 与测试仍直接写选中 ID |
 | V0.1.10 | 2026-12-13 | 交互拆家：`Interact` 拆成 `ButtonInteract`（按钮悬停 / 按压 / 长按 / 点击）与 `EntityInteract`（实体悬停 / 按压 / 拖动），四个状态共用同一份按钮实现；指针捕获——实体拖动期间按钮整体让位；拖动改为锁存事件（越过阈值持续 `Drag`，松手或出窗结束）；布局只认「选中 / 拖动」，悬停退出位置计算；`reset()` 同时清结果快照，避免过期事件 |
 | V0.1.9 | 2026-12-08 | 交互抽离：新建 `Interact`（`interact.h/.cpp` + `interactContext.h`），命中 / 悬停 / 按住 / 拖动全归它，两态机 + 抓取差绝对定位；`Battle` 摘掉 `StateContext`、不再写坐标，只留规则与选中（`selectedCardID_` / `selectedPlayerID_`）；`BattleIntent` 收成 4 字段；`collisionBox_` 写入收口到 `PuGame::updateCardLocation`；`Rect` 并入 `Box`（`centre` + float），`RenderDataItem` 收成单几何；新增 F1 调试面板（`DoubleBool`：点按切换 / 长按显示 / 松手消失） |
 | V0.1.8 | 2026-11-25 | 接缝改 `LayerOut`（状态只陈述、`Logic` 只归档，`submitRender` 不再吃 `StateContext`）；背景独立成 `BackgroundHandle` + `backgroundTable`，`ButtonKind` 退役；实体种类拆 `EntityKind` + `CardKind`/`PlayerKind`，实体接美术（`assetTable` 拆四表）；`fit.h` 主实现改 float 原生，新增 `computeFit(Box)`，渲染路径去掉 int 截断 |

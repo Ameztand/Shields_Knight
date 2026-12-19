@@ -19,7 +19,8 @@ int main()
     BuffPool buffPool;
     EntityStore pool;//pool.initEntityStore();
     InteractIntent intent{};//构造的数据放这里
-    BattleContext ctx{intent, pool};
+    //BattleContext ctx{intent, pool};
+    BattleContext ctx{intent};
     Battle battle(pool, buffPool);
     battle.onEnter(ctx);
 

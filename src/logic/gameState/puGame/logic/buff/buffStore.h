@@ -25,11 +25,11 @@ public:
     bool addBuff(BuffView view, uint32_t targetPlayerHandle);
     bool removeBuff(uint32_t buffHandle, uint32_t targetPlayerHandle);
 
-    const std::vector<uint32_t>& getBuffsRef(uint32_t playerHandle) const;
-    std::vector<uint32_t>* getBuffsMut(uint32_t playerHandle);
+    const std::vector<uint32_t>& getBuffsList(uint32_t playerHandle) const;
+    std::vector<uint32_t>* getBuffsListRef(uint32_t playerHandle);
 
-    const Buff* getBuffRef(uint32_t buffHandle) const { return pool_.getBuff(buffHandle);}
-    Buff* getBuffMut(uint32_t buffHandle) { return pool_.getBuffRef(buffHandle);}
+    const Buff* getBuff(uint32_t buffHandle) const { return pool_.getBuff(buffHandle);}
+    Buff* getBuffRef(uint32_t buffHandle) { return pool_.getBuffRef(buffHandle);}
 
     BuffState updateBuff(uint32_t buffHandle);
 

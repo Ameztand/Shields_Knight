@@ -54,8 +54,8 @@ SettleResult settlePureDamage(const SettleHandlerContext& ctx)
 
     //计算buff后的攻击力
     int atk = ctx.card.atk_;
-    for (uint32_t buffHandle : ctx.buffStore.getBuffsRef(ctx.sourcePlayer.status_.handle)) {
-        const Buff* buff = ctx.buffStore.getBuffRef(buffHandle);
+    for (uint32_t buffHandle : ctx.buffStore.getBuffsList(ctx.sourcePlayer.status_.handle)) {
+        const Buff* buff = ctx.buffStore.getBuff(buffHandle);
         if (!buff) continue;
 
         if (buff->status.kind == BuffKind::AttackPower) {

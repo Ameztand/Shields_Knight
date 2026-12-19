@@ -18,14 +18,12 @@ void Battle::handleInput(BattleContext &ctx)
     //后面在修改，或者废弃拖动
     if(ctx.intent.click){
         //点击选中牌或玩家
-        if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID)){
-            if(e->status_.kind == EntityKind::Card){
-                //选中牌
-                selectedCardID_ = (selectedCardID_ == e->status_.handle) ? 0 : e->status_.handle;
-            }else if(e->status_.kind == EntityKind::Player){
-                //选中玩家
-                selectedPlayerID_ = (selectedPlayerID_ == e->status_.handle) ? 0 : e->status_.handle;
-            }
+        if(const Entity* e = playerStore_.getPlayer(ctx.intent.heldID)){
+            //选中玩家
+            selectedPlayerID_ = (selectedPlayerID_ == e->status_.handle) ? 0 : e->status_.handle;
+        }else if(const Entity* e = cardStore_.getCard(ctx.intent.heldID)){
+            //选中牌
+            selectedCardID_ = (selectedCardID_ == e->status_.handle) ? 0 : e->status_.handle;
         }else{
             //选中空白
             selectedCardID_ = 0;
@@ -35,14 +33,12 @@ void Battle::handleInput(BattleContext &ctx)
     //拖动只应影响位置，选中只由 click 决定？
     if(ctx.intent.drag){
         //拖动选中牌或玩家
-        if(const Entity* e = ctx.entityPool.getEntity(ctx.intent.heldID)){
-            if(e->status_.kind == EntityKind::Card){
-                //选中牌
-                selectedCardID_ = e->status_.handle;
-            }else if(e->status_.kind == EntityKind::Player){
-                //选中玩家
-                selectedPlayerID_ = e->status_.handle;
-            }
+        if(const Entity* e = playerStore_.getPlayer(ctx.intent.heldID)){
+            //选中玩家
+            selectedPlayerID_ = e->status_.handle;
+        }else if(const Entity* e = cardStore_.getCard(ctx.intent.heldID)){
+            //选中牌
+            selectedCardID_ = e->status_.handle;
         }
     }
 }
@@ -69,9 +65,9 @@ void Battle::phaseSetup(BattleContext &ctx)
     std::cout << "===== 角色" << turnStep.activingPlayerID << "行动 =====" << std::endl;
 
     //本轮是玩家，把手牌显示
-    if(isAllyActiving()){
+    if(isAllyActiving() && !turnStep.jumpingStart){//临时
         for(auto& card : getActivingPlayerCards()){
-            if(Entity* e = ctx.entityPool.getEntityRef(card)){
+            if(Entity* e = cardStore_.getCardRef(card)){
                 e->enabled_ = true;
             }else{
                 std::cout << "[phaseSetup]:手牌" << card << "不存在" << std::endl;
@@ -136,8 +132,8 @@ void Battle::phaseActive(BattleContext &ctx)
 
     //正常更新行动
     if(ctx.intent.isUpdatePhase) {
-        const bool okCard = (ctx.entityPool.getEntity(selectedCardID_) != nullptr);
-        const bool okPlayer = (ctx.entityPool.getEntity(selectedPlayerID_) != nullptr);
+        const bool okCard = (cardStore_.getCardRef(selectedCardID_) != nullptr);
+        const bool okPlayer = (playerStore_.getPlayerRef(selectedPlayerID_) != nullptr);
         if (okCard && okPlayer) updatePhase();
         else std::cout << "[phaseActive] 需要先选中一张牌和一个玩家" << std::endl;
     }
@@ -167,7 +163,7 @@ void Battle::phaseEnd(BattleContext& ctx)
     const uint32_t held = selectedCardID_;
 
     //清理手牌引用
-    if(const Entity* e = ctx.entityPool.getEntity(held))
+    if(const Entity* e = cardStore_.getCard(held))
     {
         if(e->status_.kind == EntityKind::Card)
         {
@@ -217,7 +213,7 @@ void Battle::phaseEnd(BattleContext& ctx)
     //更新buff
     if(!events_.empty()){
         auto& event = events_.front();
-            if(Entity* e = ctx.entityPool.getEntityRef(getActivingPlayerID())){
+            if(Entity* e = playerStore_.getPlayerRef(getActivingPlayerID())){
             //结算buff(先清理再添加)
             // for(auto& buffHandle : event.wantToUpdateBuffs){
             //     if(buffHandle != 0) {
@@ -234,20 +230,20 @@ void Battle::phaseEnd(BattleContext& ctx)
     
 
     //判断是否死亡
-    if(Entity* e = ctx.entityPool.getEntityRef(getActivingPlayerID())){
+    if(Entity* e = playerStore_.getPlayerRef(getActivingPlayerID())){
         if(e->hp_ <= 0) e->isAlive_ = false;
     }
     
     //判断是否游戏结束
     bool gameOver = true;
     for(auto& playerID : playerStore_.getAllys()){
-        if(Entity* e = ctx.entityPool.getEntityRef(playerID)){
+        if(Entity* e = playerStore_.getPlayerRef(playerID)){
             if(e->isAlive_) { gameOver = false; break; }
         }
     }
     bool gameVictory = true;
     for(auto& playerID : playerStore_.getEnemys()){
-        if(Entity* e = ctx.entityPool.getEntityRef(playerID)){
+        if(Entity* e = playerStore_.getPlayerRef(playerID)){
             if(e->isAlive_) { gameVictory = false; break; }
         }
     }
@@ -260,7 +256,7 @@ void Battle::phaseEnd(BattleContext& ctx)
     //本轮不是玩家，把手牌隐藏
     if(isAllyActiving()){
         for(auto& card : getActivingPlayerCards()){
-            if(Entity* e = ctx.entityPool.getEntityRef(card)){
+            if(Entity* e = cardStore_.getCardRef(card)){
                 e->enabled_ = false;
             }else{
                 std::cout << "[phaseEnd]:手牌" << card << "不存在" << std::endl;
@@ -281,9 +277,9 @@ void Battle::phaseEnd(BattleContext& ctx)
 void Battle::settleACard(BattleContext &ctx)
 {
     //靠调用方检查（后续调用方还要检查是否符合区间？）
-    const Entity& card = *ctx.entityPool.getEntity(selectedCardID_);
-    const Entity& source = *ctx.entityPool.getEntity(getActivingPlayerID());
-    const Entity& target = *ctx.entityPool.getEntity(selectedPlayerID_);
+    const Entity& card = *cardStore_.getCard(selectedCardID_);
+    const Entity& source = *playerStore_.getPlayer(getActivingPlayerID());
+    const Entity& target = *playerStore_.getPlayer(selectedPlayerID_);
     
     SettleHandler handler = handleSettle(card.status_.cardKind);
     if (!handler) return;// 未注册 kind 的兜底
@@ -293,7 +289,7 @@ void Battle::settleACard(BattleContext &ctx)
     if (!res.ok) return; // 结算失败(结算失败不清理持卡牌和玩家引用？)
 
     //更新
-    if(Entity* e = ctx.entityPool.getEntityRef(selectedPlayerID_))
+    if(Entity* e = playerStore_.getPlayerRef(selectedPlayerID_))
     {
         e->hp_ -= res.targetHpDelta;
         if(e->hp_ <= 0) {
@@ -381,10 +377,25 @@ void Battle::printState(BattleContext &ctx)
 {
     //std::cout << "dt = " << stateCtx.dt << "\n" << "now phase = " << (int)(getPhase()) << std::endl;
     std::cout << "== 调试 ==" << std::endl;
-    std::cout << "EntityHandles:\n[ " ;
+
+    std::cout << "AllyHandles:\n[ " ;
     int cnt = 0;
-    for(const auto& ety : ctx.entityPool.getAllEntitys()){
-        std::cout << ety.status_.handle << " ";
+    for(const auto& ally : playerStore_.getAllys()){
+        if(playerStore_.getPlayer(ally) == nullptr) continue;
+        std::cout << playerStore_.getPlayer(ally)->status_.handle << " ";
+        cnt++;
+        if(cnt >= 10){
+            cnt = 0;
+            std::cout <<"]\n[ ";
+        }
+    }
+    std::cout << "]" << std::endl;
+
+    std::cout << "EnemyHandles:\n[ " ;
+    cnt = 0;
+    for(const auto& enemy : playerStore_.getEnemys()){
+        if(playerStore_.getPlayer(enemy) == nullptr) continue;
+        std::cout << playerStore_.getPlayer(enemy)->status_.handle << " ";
         cnt++;
         if(cnt >= 10){
             cnt = 0;
@@ -393,10 +404,24 @@ void Battle::printState(BattleContext &ctx)
     }
     std::cout << "]" << std::endl;
             
-    std::cout << "CardHandles:\n[ " ;
+    std::cout << "ActivingPlayerCardHandles:\n[ " ;
     cnt = 0;
     for(const auto& card : getActivingPlayerCards()){
-        std::cout << ctx.entityPool.getEntityRef(card)->status_.handle << " ";
+        if(cardStore_.getCard(card) == nullptr) continue;
+        std::cout << cardStore_.getCard(card)->status_.handle << " ";
+        cnt++;
+        if(cnt >= 10){
+            cnt = 0;
+            std::cout <<"]\n[ ";
+        }
+    }
+    std::cout << "]" << std::endl;
+
+    std::cout << "ActivingPlayerBuffHandles:\n[ " ;
+    cnt = 0;
+    for(const auto& buff : buffStore_.getBuffsList(getActivingPlayerID())){
+        if(buffStore_.getBuff(buff) == nullptr) continue;
+        std::cout << buffStore_.getBuff(buff)->status.handle << " ";
         cnt++;
         if(cnt >= 10){
             cnt = 0;

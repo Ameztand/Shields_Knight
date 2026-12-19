@@ -34,8 +34,11 @@ public:
     bool addCard(uint32_t targetPlayerHandle);
     bool removeCard(uint32_t cardHandle, uint32_t targetPlayerHandle);
 
-    const std::vector<uint32_t>& getCardsRef(uint32_t playerHandle) const;
-    std::vector<uint32_t>* getCardsMut(uint32_t playerHandle);
+    const std::vector<uint32_t>& getCardsList(uint32_t playerHandle) const;
+    std::vector<uint32_t>* getCardsListRef(uint32_t playerHandle);
 
+    const Entity* getCard(uint32_t cardHandle) const { return pool_.getCard(cardHandle); }
+    Entity* getCardRef(uint32_t cardHandle) { return pool_.getCardRef(cardHandle); }
+    
     explicit CardStore(EntityStore& pool) : pool_(pool) {}
 };

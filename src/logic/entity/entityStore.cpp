@@ -75,6 +75,34 @@ Entity *EntityStore::getEntityRef(const uint32_t handle)
     return nullptr;
 }
 
+const Entity *EntityStore::getPlayer(const uint32_t playerHandle) const
+{
+	const Entity *e = getEntity(playerHandle);
+	if(e == nullptr || e->status_.kind != EntityKind::Player) return nullptr;
+    return e;
+}
+
+Entity *EntityStore::getPlayerRef(const uint32_t playerHandle)
+{
+    Entity *e = getEntityRef(playerHandle);
+	if(e == nullptr || e->status_.kind != EntityKind::Player) return nullptr;
+    return e;
+}
+
+const Entity *EntityStore::getCard(const uint32_t cardHandle) const
+{
+    const Entity *e = getEntity(cardHandle);
+	if(e == nullptr || e->status_.kind != EntityKind::Card) return nullptr;
+    return e;
+}
+
+Entity *EntityStore::getCardRef(const uint32_t cardHandle)
+{
+    Entity *e = getEntityRef(cardHandle);
+	if(e == nullptr || e->status_.kind != EntityKind::Card) return nullptr;
+    return e;
+}
+
 void EntityStore::initEntityStore()
 {
 	entitys_.clear();

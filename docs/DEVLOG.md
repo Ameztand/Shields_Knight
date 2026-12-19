@@ -204,6 +204,35 @@ CMake Error: Not a file: .../build/mingw/CMakeFiles/VerifyGlobs.cmake
 
 > 倒序，最新在上。只记"为什么"；"改了什么"见 `VERSION.md` 与 git。
 
+### V0.2.0 — 从引擎骨架转入卡牌对战原型
+
+**判断**：项目已经不再处于“验证游戏框架是否成立”的阶段。战斗流程、卡牌结算、护盾破韧、Buff 归属和行动顺序都已经进入实际玩法路径，README 继续以引擎能力为主线会掩盖真正的产品重心。这次是阶段变化，不是普通的重构编号前进。
+
+**落地**：
+- Battle 的运行期数据访问收口到 Store：`PlayerStore` 管玩家，`CardStore` 管卡牌与手牌，`BuffStore` 管 owner→handle 和 Buff 生命周期；`TurnScheduler` 独立维护行动顺序和回合数。
+- `BattleContext` 移除 `EntityStore`，只保留输入 Intent；Battle 不再直接读取实体池。
+- `BuffPool` 与 `BuffStore` 分开：池负责 handle 到 Buff 实例，Store 负责玩家持有的 Buff 序列；`getBuff(handle)` 只做句柄解析，不承担所有权判断。
+- README 重写为游戏视角，文档补充 Entity 拆分、AI 与测试改走 Intent 的后续方向。
+
+**否决**：
+- 继续让 Battle 直接持有或查询 `EntityStore`：这会让“数据归属在 Store”的边界永远只是命名变化。
+- 把 Buff 挂进 `EntityStore` 或 `ButtonStore` 来复用渲染：EntityStore 会把 HUD 实例混入玩家/卡牌的渲染层级和命中优先级；ButtonStore 的 handle 来自静态表，无法为同 kind 的 Buff 动态生成多实例。
+- 将 `getBuff(handle)` 改成每次检查 owner：所有权已经由玩家的 Buff 列表建立，handle 是能力凭证；需要校验的是写操作，尤其是移除操作不能先删除池再检查 owner。
+- 本轮把玩家和卡牌物理拆成两个池：Store 边界先成立，类型化 handle 和 UI/交互尚未准备好，物理拆分留到后续。
+
+**踩坑**：
+- 旧 `PlayerStore::getPlayer` 直接转发池查询，卡牌也能从玩家 Store 取到；点击卡牌会被玩家分支截走。现在改为调用 `EntityStore::getPlayer` / `getCard` 的类型过滤，但这同时说明“共享池 + 领域包装”的边界仍然很薄。
+- `TurnScheduler` 曾把 `bout_ == 0` 当成未初始化标志，而 `setup` 正是把回合数设为 0；首轮永远选不出行动者。之后补齐了首轮 `isFirst` 标记，并在重建顺序前清空 `roundOrder_`。
+- 跳过结算交给调度器后，`phaseActive` 仍等待玩家操作，窗口里会卡在 Active；测试固定注入确认，掩盖了问题。跳过必须由阶段流程自动推进。
+
+**边界**：
+- 玩家和卡牌仍共用 `EntityStore`，类型过滤仍在实体池的 `getPlayer` / `getCard` 上。
+- AI 行为树仍是占位，Battle 中的 AI 分支和 `sk_test` 仍直接写选中 ID；后续统一改为 Intent 输入。
+- Buff 图标尚未显示；后续按动态渲染项处理，不使用静态 ButtonStore 承载同 kind 多实例。血条是固定实例，可继续走按钮渲染。
+- AttackPower 当前仍为独立实例；事件队列尚未重新启用。
+
+以上未完成项在 `PLAN.md` 继续跟踪，DEVLOG 不重复维护待办。
+
 ### V0.1.10 — 交互拆家：按钮与实体各持一份指针状态
 
 **判断**：悬停 / 按压 / 计时是**过程量**，不该写在 `Button` / `Entity` 里；但"一个 `Interact` 同时管按钮和实体"会让只有按钮的状态（Lobby/Select/Pause）带不动它——因为实体那一半依赖 `EntityStore`。所以按**目标类型**拆：`ButtonInteract`（只认 `ButtonStore`）+ `EntityInteract`（只认 `EntityStore`），由状态自己编排。

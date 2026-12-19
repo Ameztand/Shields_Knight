@@ -90,8 +90,8 @@ public:
     const std::vector<uint32_t>& getAllys() const { return playerStore_.getAllys(); }
     const std::vector<uint32_t>& getEnemys() const { return playerStore_.getEnemys(); }
 
-    const std::vector<uint32_t>& getActivingPlayerCards() const { return cardStore_.getCardsRef(getActivingPlayerID()); }
-    const std::vector<uint32_t>& getActivingPlayerBuffs() const { return buffStore_.getBuffsRef(getActivingPlayerID()); }
+    const std::vector<uint32_t>& getActivingPlayerCards() const { return cardStore_.getCardsList(getActivingPlayerID()); }
+    const std::vector<uint32_t>& getActivingPlayerBuffs() const { return buffStore_.getBuffsList(getActivingPlayerID()); }
 
     uint32_t getActivingPlayerID() const { return turnScheduler_.getActivingTurnStep().activingPlayerID; }//获取当前行动角色ID
     bool isAllyActiving() const { return playerStore_.getTeam(turnScheduler_.getActivingTurnStep().activingPlayerID) == Team::Ally; }
