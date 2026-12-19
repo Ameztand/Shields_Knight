@@ -33,5 +33,7 @@ public:
     const std::vector<uint32_t>& getAllys() const { return allys_; }
     const std::vector<uint32_t>& getEnemys() const { return enemys_; }
 
+    Team getTeam(uint32_t playerHandle) const;
+
     explicit PlayerStore(EntityStore& pool) : pool_(pool) {}
 };

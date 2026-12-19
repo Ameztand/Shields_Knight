@@ -28,7 +28,7 @@ struct EntityStatus{
     float pressThreshold = 1.5f; // 长按时间阈值（秒）
 };
 
-enum class Team { Ally, Enemy };
+enum class Team { None, Ally, Enemy };
 
 struct Entity {
     EntityStatus status_;

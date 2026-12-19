@@ -69,3 +69,13 @@ Entity *PlayerStore::getPlayerRef(uint32_t playerHandle)
         return nullptr;
     }
 }
+
+Team PlayerStore::getTeam(uint32_t playerHandle) const
+{
+    if(const Entity* e = pool_.getEntity(playerHandle)) {
+        return e->team_;
+    } else {
+        std::cout << "PlayerStore::getTeam: player not found" << std::endl;
+        return Team::None;
+    }
+}

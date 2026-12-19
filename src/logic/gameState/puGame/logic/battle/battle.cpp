@@ -47,72 +47,6 @@ void Battle::handleInput(BattleContext &ctx)
     }
 }
 
-void Battle::handleRoundOrder(BattleContext &ctx)
-{
-    //判断是否需要更新
-    //很脆弱，依靠外界维持，如果有反击导致双死肯可能有时序问题
-    roundIndex_ ++;
-    while(roundOrder_.size() > roundIndex_){
-        if(const Entity* e = ctx.entityPool.getEntity(getActivingPlayerID())){
-            if(e->isAlive_) break;
-        }
-        std::cout << "玩家" << getActivingPlayerID() << "死亡,剔除" << std::endl;
-        roundIndex_ ++;
-    }
-    if(roundOrder_.size() <= roundIndex_){
-        //已经到底
-        updateRoundOrder(ctx);
-    }
-
-    activingAllyID_ = 0;
-    const uint32_t playerHandle = roundOrder_[roundIndex_];
-    if(const Entity* e = ctx.entityPool.getEntity(playerHandle)){//不检查？靠外界？
-        if(e->team_ == Team::Ally) activingAllyID_ = playerHandle;
-    }
-}
-
-void Battle::updateRoundOrder(BattleContext &ctx)
-{
-    roundOrder_.clear();
-
-    for(uint32_t player : playerStore_.getAllys()){
-        if(const Entity* e = ctx.entityPool.getEntity(player)){
-            if(e->isAlive_) {
-                roundOrder_.push_back(player);
-            }
-        }else{
-            //玩家不存在
-            std::cout << "玩家" << player << "不存在" << std::endl;
-        }
-    }
-
-    for(uint32_t enemy : playerStore_.getEnemys()){
-        if(const Entity* e = ctx.entityPool.getEntity(enemy)){
-            if(e->isAlive_) {
-                roundOrder_.push_back(enemy);
-            }
-        }else{
-            //敌人不存在
-            std::cout << "敌人" << enemy << "不存在" << std::endl;
-        }
-    }
-
-    std::sort(roundOrder_.begin(), roundOrder_.end(), [&](uint32_t a, uint32_t b) {
-        //速度相同，按 总速度排序（enemyAllSpeed和playerAllSpeed）
-        const Entity* ea = ctx.entityPool.getEntityRef(a);
-        const Entity* eb = ctx.entityPool.getEntityRef(b);
-
-        // 速度降序
-        if (ea->speed_ != eb->speed_) return ea->speed_ > eb->speed_;
-
-        //速度相同，按难度分（难度越高，敌人越先行动）
-        return (diffculty_ > 1 && ea->team_ == Team::Enemy);
-    });
-
-    roundIndex_ = 0;
-    activingAllyID_ = 0;
-}
-
 void Battle::handlePhase(BattleContext &ctx)
 {
     switch (phase_) {
@@ -128,13 +62,11 @@ void Battle::handlePhase(BattleContext &ctx)
 void Battle::phaseSetup(BattleContext &ctx)
 {
     //根据速度排序
-    handleRoundOrder(ctx);
+    const TurnStep& turnStep = turnScheduler_.updateTurnScheduler(playerStore_);
 
-    if(roundIndex_ == 0){
-        bout_ ++;
-        std::cout << "===== 第" << bout_ << "回合 =====\n" << std::endl;
-    }
-    std::cout << "===== 角色" << roundOrder_[roundIndex_] << "行动 =====" << std::endl;
+    if(turnStep.isFirst) std::cout << "===== 第" << turnScheduler_.getBout() << "回合 =====\n" << std::endl;
+
+    std::cout << "===== 角色" << turnStep.activingPlayerID << "行动 =====" << std::endl;
 
     //本轮是玩家，把手牌显示
     if(isAllyActiving()){
@@ -150,7 +82,7 @@ void Battle::phaseSetup(BattleContext &ctx)
 
     //摸牌阶段
     const int maxCardNum = 12;//后续进配置表
-    const int nowDrawnNum = 2;//取值范围为2-5
+    const int nowDrawnNum = 1;//取值范围为2-5//临时设置1
     if(getActivingPlayerCards().size() < maxCardNum){
         for(int i = 0; i < nowDrawnNum; i++)
         {
@@ -167,6 +99,15 @@ void Battle::phaseStart(BattleContext &ctx)
 {
     std::cout << "start" << std::endl;
 
+    //检查是否跳过摸牌
+    const TurnStep& turnStep = turnScheduler_.getActivingTurnStep();
+    if(turnStep.jumpingStart){
+        //跳过摸牌步骤
+        cardStore_.deleteCardFromBuffer();//删除缓冲区所有牌
+        updatePhase();
+        return;
+    }
+
     //选牌阶段(目前是添加手牌)
     //添加手牌（临时按照多出的销毁）
     cardStore_.addCard(getActivingPlayerID());
@@ -179,23 +120,11 @@ void Battle::phaseActive(BattleContext &ctx)
     //检查按钮判断
     if(ctx.intent.isClickTESTButton) printState(ctx);
 
-    //处理破韧
-    if(Entity* e = ctx.entityPool.getEntityRef(getActivingPlayerID())){
-        if(e->isBreak_) {
-            if(e->breakCnt_ <= 0) {
-                e->isBreak_ = false;
-                e->shieldMax_ = e->shieldMax_ * 0.8f;
-                e->shield_ = std::lround(e->shieldMax_ * e->hpMax_);//护盾值恢复
-                std::cout << "-角色" << e->status_.handle << "僵直恢复" << std::endl;
-            }else{
-                std::cout << "-破韧僵直跳过本回合" << std::endl;
-                std::cout << "-剩余僵直回合数:" << e->breakCnt_ << std::endl;
-                e->breakCnt_--;
-            }
-            updatePhase();//跳过结算步骤
-            updatePhase();
-            return;
-        }
+    const TurnStep& turnStep = turnScheduler_.getActivingTurnStep();
+    if(turnStep.jumpingActive){
+        //跳过行动步骤
+        updatePhase();
+        return;
     }
 
     //临时ai行动
@@ -205,6 +134,7 @@ void Battle::phaseActive(BattleContext &ctx)
         updatePhase();
     }
 
+    //正常更新行动
     if(ctx.intent.isUpdatePhase) {
         const bool okCard = (ctx.entityPool.getEntity(selectedCardID_) != nullptr);
         const bool okPlayer = (ctx.entityPool.getEntity(selectedPlayerID_) != nullptr);
@@ -217,6 +147,14 @@ void Battle::phaseActive(BattleContext &ctx)
 void Battle::phaseSettle(BattleContext &ctx)
 {
     std::cout << "settle" << std::endl;
+
+    const TurnStep& turnStep = turnScheduler_.getActivingTurnStep();
+    if(turnStep.jumpingSettle){
+        //跳过结算步骤
+        updatePhase();
+        return;
+    }
+
     //结算效果
     settleACard(ctx);
 
@@ -238,6 +176,23 @@ void Battle::phaseEnd(BattleContext& ctx)
             selectedCardID_ = 0;
         }
     }
+
+    //处理破韧
+    if(Entity* e = playerStore_.getPlayerRef(getActivingPlayerID())){
+        if(e->isBreak_) {
+            if(e->breakCnt_ <= 0) {
+                e->isBreak_ = false;
+                e->shieldMax_ = e->shieldMax_ * 0.8f;
+                e->shield_ = std::lround(e->shieldMax_ * e->hpMax_);//护盾值恢复
+                std::cout << "-角色" << e->status_.handle << "僵直恢复" << std::endl;
+            }else{
+                std::cout << "-破韧僵直跳过本回合" << std::endl;
+                std::cout << "-剩余僵直回合数:" << e->breakCnt_ << std::endl;
+                e->breakCnt_--;
+            }
+        }
+    }
+
 
     //更新常态buff
     std::vector<uint32_t> expiredBuffs;
@@ -388,8 +343,8 @@ void Battle::onEnter(BattleContext &ctx)
     }
     cardStore_.addCard(playerHandle);
 
-    //updateRoundOrder(ctx);
-    roundIndex_ = roundOrder_.size();//设置魔数触发状态机自己重排
+    //设置回合调度器
+    turnScheduler_.setup(playerStore_, diffculty_);
 
     phase_ = Phase::Setup;
 }

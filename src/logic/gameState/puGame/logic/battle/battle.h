@@ -18,6 +18,7 @@
 #include "logic/gameState/puGame/logic/player/playerStore.h"
 #include "logic/gameState/puGame/logic/card/cardStore.h"
 #include "logic/gameState/puGame/logic/buff/buffStore.h"
+#include "logic/gameState/puGame/logic/turnScheduler/turnScheduler.h"
 #include "logic/gameState/puGame/logic/settleRule/rule.h"//为了WantToAddBuff
 
 struct BattleContext;
@@ -34,7 +35,6 @@ struct Event {
 class Battle {
 private:
     size_t diffculty_ = 0;
-    uint32_t bout_ = 0;
     Phase phase_ = Phase::Setup;
 
     bool gameOver_ = false;
@@ -45,14 +45,9 @@ private:
     PlayerStore playerStore_;//玩家实体系统
     CardStore cardStore_;////手牌系统
     BuffStore buffStore_;//buff系统
-    
+    TurnScheduler turnScheduler_;//回合调度系统
 
-    // 本轮行动序列（速度降序）
-    std::vector<uint32_t> roundOrder_;   // 本轮行动序列（速度降序）
-    size_t   roundIndex_ = 0;            // 本轮走到第几个玩家
-    uint32_t activingAllyID_ = 0;        // 本轮行动玩家id，如果不是玩家是敌人就设置零
 
-    
     uint32_t selectedCardID_  = 0;
     uint32_t selectedPlayerID_ = 0;
 
@@ -63,11 +58,7 @@ private:
     void handleInput(BattleContext& ctx);
 
     void updatePhase() { phase_ = nextPhase(phase_); }
-    void setPhase(Phase phase) { phase_ = phase; }
-
-    void handleRoundOrder(BattleContext& ctx);
-    void updateRoundOrder(BattleContext& ctx);
-
+    // void setPhase(Phase phase) { phase_ = phase; }
 
     
     //tick内状态机
@@ -102,8 +93,8 @@ public:
     const std::vector<uint32_t>& getActivingPlayerCards() const { return cardStore_.getCardsRef(getActivingPlayerID()); }
     const std::vector<uint32_t>& getActivingPlayerBuffs() const { return buffStore_.getBuffsRef(getActivingPlayerID()); }
 
-    uint32_t getActivingPlayerID() const { return roundOrder_[roundIndex_]; }//获取当前行动角色ID
-    bool isAllyActiving() const { return activingAllyID_ != 0; }
+    uint32_t getActivingPlayerID() const { return turnScheduler_.getActivingTurnStep().activingPlayerID; }//获取当前行动角色ID
+    bool isAllyActiving() const { return playerStore_.getTeam(turnScheduler_.getActivingTurnStep().activingPlayerID) == Team::Ally; }
 
     void isNoTUseAIBehaviorTree() { bt.stop(); }
     void setSelectedCardID(uint32_t cardID) { selectedCardID_ = cardID; }//警告！仅tests使用
@@ -111,7 +102,7 @@ public:
     void printState(BattleContext& ctx);
 
     //获取回合数？
-    int getBout() const { return bout_; }
+    int getBout() const { return turnScheduler_.getBout(); }
 
     bool isGameOver() const { return gameOver_; }
 
